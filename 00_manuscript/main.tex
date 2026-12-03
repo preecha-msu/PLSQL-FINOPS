@@ -1,55 +1,95 @@
-\documentclass[10pt,a4paper]{article}
+\documentclass[10pt,journal,compsoc]{IEEEtran}
+% =============================================================================
+% IEEE TRANSACTIONS ON CLOUD COMPUTING (Q1, ISSN: 2168-7161) MANUSCRIPT
+% =============================================================================
+\ifCLASSOPTIONcompsoc
+  \usepackage[nocompress]{cite}
+\else
+  \usepackage{cite}
+\fi
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
-\usepackage{mathptmx}
-\usepackage[scaled=0.90]{helvet}
-\usepackage{courier}
-\usepackage[a4paper,top=24mm,bottom=24mm,left=22mm,right=22mm,headheight=14pt]{geometry}
-\usepackage{amsmath,amsfonts,amssymb}
+\usepackage{amsmath,amssymb,amsfonts}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{multirow}
 \usepackage{array}
 \usepackage{xcolor}
-\usepackage{fancyhdr}
-\usepackage{lastpage}
-\usepackage{titlesec}
-\usepackage{enumitem}
-\usepackage[labelfont={bf,sf,small},textfont={sf,small},labelsep=period]{caption}
 \usepackage{xurl}
 \usepackage[colorlinks=true,linkcolor=blue!70!black,citecolor=blue!70!black,urlcolor=blue!70!black]{hyperref}
-\definecolor{springerblue}{RGB}{0, 102, 153}
-\pagestyle{fancy}\fancyhf{}
-\fancyhead[L]{\footnotesize\sffamily Noiumkar \quad \textit{PLSQL-FINOPS Research Framework \& Proposal}}
-\fancyhead[R]{\footnotesize\sffamily Page \thepage\ of \pageref*{LastPage}}
-\renewcommand{\headrulewidth}{0.4pt}
-\titleformat{\section}{\large\sffamily\bfseries\color{springerblue}}{\thesection}{0.6em}{}
-\titleformat{\subsection}{\normalsize\sffamily\bfseries}{\thesubsection}{0.6em}{}
-\setlength{\parindent}{0pt}\setlength{\parskip}{0.55em}\sloppy\raggedbottom
+
+\sloppy
+\emergencystretch=3em
+\raggedbottom
+
+\markboth{IEEE TRANSACTIONS ON CLOUD COMPUTING --- RESEARCH PROPOSAL \& MANUSCRIPT BLUEPRINT}%
+{NOIUMKAR: PLSQL-FINOPS TAXONOMY AND EMPIRICAL ON-PREMISE VS. GOOGLE CLOUD BENCHMARK}
+
 \begin{document}
-{\footnotesize\sffamily\color{springerblue}\textbf{RESEARCH FRAMEWORK \& PROPOSAL} \hfill \textbf{Target Q1 Venue: Journal of Big Data}}\\[0.8em]
-{\LARGE\sffamily\bfseries PLSQL-FINOPS: A Two-Dimensional Taxonomy and Empirical Cost--Performance Benchmark of In-Database Big Data Processing Across On-Premise and Google Cloud Infrastructures}\\[0.8em]
-{\large\textbf{Preecha Noiumkar\textsuperscript{1, *}}}\\[4pt]
-{\small\itshape \textsuperscript{1}Department of Information Technology, Faculty of Informatics, Mahasarakham University, Maha Sarakham 44150, Thailand.\\
-\textsuperscript{*}Correspondence: \href{mailto:preecha.n@msu.ac.th}{preecha.n@msu.ac.th} \quad | \quad GitHub: \url{https://github.com/preecha-msu/PLSQL-FINOPS}}\\[0.6em]
-\noindent\rule{\textwidth}{0.8pt}
-\begin{quote}\small\sffamily
-\textbf{\color{springerblue}Abstract:} Following Design Science Research \cite{hevner2004design} and taxonomy synthesis principles \cite{nickerson2013method}, we propose \textbf{PLSQL-FINOPS}, coupling five PL/SQL Big Data support modules (M1--M5) with a dual-level computational and 3-regime financial cost model \cite{sivarajah2017critical,myalapalli2015high}. Benchmarks execute under locked vCPU/RAM/SSD parity across On-Premise Linux and \textbf{Google Cloud Platform (GCE + GCS)} over $10^6$--$10^8$ rows ($1$--$100$~GB) \cite{sridhar2017big,duta2020in}.
-\end{quote}
-\noindent\rule{\textwidth}{0.8pt}
-\section{Two-Dimensional Taxonomy and Workflow Architecture}
+
+\title{PLSQL-FINOPS: A Two-Dimensional Taxonomy and Empirical Cost--Performance Benchmark of In-Database Big Data Processing Across On-Premise and Google Cloud Infrastructures}
+
+\author{Preecha~Noiumkar%
+\IEEEcompsocitemizethanks{\IEEEcompsocthanksitem P. Noiumkar is with the Department of Information Technology, Faculty of Informatics, Mahasarakham University, Kham Riang, Kantharawichai, Maha Sarakham 44150, Thailand.\protect\\
+E-mail: preecha.n@msu.ac.th \quad | \quad Artifact: \url{https://github.com/preecha-msu/PLSQL-FINOPS}}%
+}
+
+\IEEEtitleabstractindextext{%
+\begin{abstract}
+Brownfield enterprises migrating mission-critical relational workloads ($1$--$100$~GB per batch) to public clouds frequently encounter severe FinOps cost shocks driven by tuple-at-a-time procedural loops, cross-tier data egress, and asymmetric core-licensing rules. While cloud computing research extensively investigates workflow monetary cost optimization, multi-tenant cloud data placement, elastic scaling, and distributed Spark scheduling, existing literature lacks a unified framework linking in-database procedural mechanisms to cloud-versus-premise economics. Following Design Science Research and formal taxonomy development principles, we propose \textbf{PLSQL-FINOPS}, a two-dimensional framework coupling five functional PL/SQL Big Data support modules (M1--M5) with a dual-level computational and 3-regime parametric cloud FinOps model. To guarantee portable reproducibility and eliminate proprietary storage-offloading bias (e.g., Exadata Smart Scan), empirical benchmarks execute under locked vCPU, RAM, and SSD parity across an On-Premise Linux server and a neutral public cloud testbed on \textbf{Google Cloud Platform (Google Compute Engine + Cloud Storage)}. Across synthetic TPC-DI/TPC-H, Zipfian-skewed, nested JSON ($5$--$50$~GB), and dirty/PII workloads ($10^6$--$10^8$ rows), PLSQL-FINOPS establishes exact monthly break-even utilization rates, unit processing costs ($\mathrm{USD}/10^6\text{ rows}$ and $\mathrm{USD}/\text{GB}$), and Pareto frontiers under BYOL and License-Included regimes, accompanied by an open-source \texttt{PLSQL-FINOPS Advisor CLI} for enterprise cloud migration planning.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Cloud FinOps, cloud database cost modeling, data gravity, Google Cloud benchmark, in-database Big Data processing, PL/SQL optimization, reproducible cloud analytics.
+\end{IEEEkeywords}}
+
+\maketitle
+\IEEEdisplaynontitleabstractindextext
+\IEEEpeerreviewmaketitle
+
+\IEEEraisesectionheading{\section{Introduction and Cloud Lineage}\label{sec:introduction}}
+\IEEEPARstart{M}{onetary} cost efficiency and predictable execution latency represent foundational objectives when migrating enterprise data pipelines onto public cloud infrastructures \cite{zhou2014monetary,ferretti2014database}. Although petabyte-scale unstructured workloads require distributed cluster schedulers such as Apache Spark across multi-cloud networks \cite{rajput2024spark}, empirical enterprise workloads in banking, healthcare, telecommunications, and public-sector systems predominantly process $1$~GB to $100$~GB ($10^6$--$10^8$ rows) per operational batch \cite{sridhar2017big}. Exporting relational master records across wide-area cloud networks into external clusters incurs substantial data-federation transfer fees, serialization latency, and performance uncertainty \cite{liu2023placement,rajput2024spark,duta2020compiling}. Conversely, executing unoptimized row-by-row procedural loops inside licensed relational database cores severely inflates elastic cloud compute expenditure \cite{myalapalli2015high,yu2022microscaler}. Building upon cloud database cost modeling \cite{ferretti2014database}, transformation-based monetary optimization \cite{zhou2014monetary}, request batching for performance--cost efficiency \cite{zhang2022mark}, and reproducible cloud Big Data benchmarking \cite{wang2023reproducible}, \textbf{PLSQL-FINOPS} establishes a two-dimensional taxonomy and unbiased empirical FinOps benchmark across On-Premise and Google Cloud infrastructures.
+
+\begin{figure*}[!t]
+\centering
 \IfFileExists{figures/fig1_plsql_finops_workflow.pdf}{
-\begin{figure*}[!htbp]\centering
 \includegraphics[width=0.98\textwidth]{figures/fig1_plsql_finops_workflow.pdf}
-\caption{End-to-end architecture and experimental workflow of \textbf{PLSQL-FINOPS} across On-Premise and Google Cloud.}
-\label{fig:workflow}\end{figure*}}{}
+}{}
+\caption{End-to-end architecture and experimental campaign of \textbf{PLSQL-FINOPS}: Phase~1 synthetic Big Data pipeline ($10^6$--$10^8$ rows), Phase~2 unbiased parity gate, Phase~3 five-module PL/SQL taxonomy engine (M1--M5), and Phase~4 On-Premise vs.\ Google Cloud telemetry feeding 3-regime parametric FinOps auditing.}
+\label{fig:workflow}
+\end{figure*}
+
+\section{Two-Dimensional Taxonomy Synthesis}
+Following Design Science Research \cite{hevner2004design} and the iterative taxonomy methodology of Nickerson et al.\ \cite{nickerson2013method}, Fig.~\ref{fig:workflow} and Table~\ref{tab:taxonomy_matrix} map Big Data challenge dimensions \cite{sivarajah2017critical} onto five procedural modules (M1--M5) and their cloud FinOps trade-offs:
+\begin{enumerate}
+    \item \textbf{M1 (High-Volume Ingestion \& ELT):} Applies batch-amortization principles \cite{zhang2022mark,myalapalli2015high} via \texttt{BULK COLLECT}, \texttt{FORALL}, and Pipelined Functions, trading bounded session PGA memory against SQL--PL/SQL context-switching vCPU charges.
+    \item \textbf{M2 (In-Database Data Gravity):} Co-locates selective procedural filtering and aggregation inside the relational engine to eliminate cross-tier transfer and Google Cloud egress fees \cite{liu2023placement}.
+    \item \textbf{M3 (Hybrid Cloud JSON Lake):} Evaluates External Tables over Google Cloud Storage (GCS) paired with \texttt{JSON\_TABLE} to balance object-storage read operations against duplicate block-volume provisioning \cite{liu2023placement,zhou2014monetary}.
+    \item \textbf{M4 (Data Quality \& Governance):} Extends cloud database security-cost evaluation \cite{ferretti2014database} to \texttt{DBMS\_ERRLOG}, ACID savepoints, and dynamic redaction (\texttt{DBMS\_REDACT}), preventing costly full-batch rollback re-runs.
+    \item \textbf{M5 (Parallel Batch Orchestration):} Benchmarks chunked in-database parallelism (\texttt{DBMS\_PARALLEL\_EXECUTE}) under a $60\%$ Resource Manager CPU cap to compress wall-clock compute billing without external cluster overhead \cite{rajput2024spark,yu2022microscaler}.
+\end{enumerate}
+
 \input{tables/tab1_taxonomy_matrix.tex}
-\section{Parametric On-Premise vs.\ Google Cloud FinOps Model}
+
+\section{Parametric On-Premise vs.\ Multi-Regime Cloud FinOps Model}
+To ensure portable, vendor-neutral reproducibility \cite{wang2023reproducible}, each configuration executes $N=10$ independent cold-cache and warm-cache runs, recording the ground-truth kernel telemetry vector $\mathbf{r} = \langle t_{\mathrm{exec}}, u_{\mathrm{CPU}}, M_{\mathrm{PGA}}, I_{\mathrm{IO}}, D_{\mathrm{egress}} \rangle$ from \texttt{V\$MYSTAT}, \texttt{V\$SESSTAT}, and Google Cloud Monitoring. We map $\mathbf{r}$ into two decoupled economic formulations:
 \begin{equation}
 C_{\mathrm{On\text{-}Prem}}(\mathbf{r}) = \left( \frac{C_{\mathrm{HW}} + C_{\mathrm{Lic}}}{L \cdot H_{\mathrm{yr}}} + \frac{C_{\mathrm{Maint}} + C_{\mathrm{Admin}} + C_{\mathrm{Facility}}}{H_{\mathrm{yr}}} \right) \cdot \left( \frac{u_{\mathrm{CPU}}}{N_{\mathrm{cores}}} \right) \cdot t_{\mathrm{exec}} + \left( P_{\mathrm{kW}} \cdot t_{\mathrm{exec}} \cdot R_{\mathrm{elec}} \right)
 \end{equation}
 \begin{equation}
 C_{\mathrm{Cloud}}(\mathbf{r}, \mathcal{R}_k) = \left( N_{\mathrm{vCPU}} \cdot R_{\mathrm{compute}}^{(k)} \cdot t_{\mathrm{exec}} \right) + \left( V_{\mathrm{storage}} \cdot R_{\mathrm{storage}}^{(k)} \cdot \Delta t \right) + \left( I_{\mathrm{IO}} \cdot R_{\mathrm{IO}}^{(k)} \right) + \left( D_{\mathrm{egress}} \cdot R_{\mathrm{egress}}^{(k)} \right)
 \end{equation}
-\bibliographystyle{unsrt}
+where rate card $\mathcal{R}_k \in \{\text{GCP-Hyperscaler},\allowbreak \text{OCI-Native},\allowbreak \text{BYOL-Discounted}\}$ captures multi-provider licensing and egress asymmetry \cite{ferretti2014database,liu2023placement}. From (1)--(2), we compute unit processing costs ($\mathrm{USD}/10^6\text{ rows}$ and $\mathrm{USD}/\text{GB}$), solve for monthly break-even utilization $U_{\mathrm{break\text{-}even}}\%$, and verify statistical significance via paired Wilcoxon signed-rank tests ($\alpha = 0.05$) with Holm--Bonferroni correction.
+
+\section{12-Month Grant Execution Plan}
+\begin{itemize}
+    \item \textbf{Months 1--3:} Formal taxonomy synthesis \cite{nickerson2013method} and deterministic TPC-DI/Zipfian/JSON dataset generation ($1$--$100$~GB).
+    \item \textbf{Months 4--6:} Locked On-Premise and Google Cloud (GCE + GCS) deployment; M1--M5 implementation and \texttt{V\$MYSTAT} collectors \cite{wang2023reproducible}.
+    \item \textbf{Months 7--9:} Ten-run Cold/Warm empirical campaigns, 3-regime FinOps sensitivity modeling, and Pareto frontier derivation \cite{zhou2014monetary}.
+    \item \textbf{Months 10--12:} Open-source release of \texttt{PLSQL-FINOPS Advisor CLI} with SHA-256 verification and manuscript submission to \textit{IEEE Transactions on Cloud Computing}.
+\end{itemize}
+
+\bibliographystyle{IEEEtran}
 \bibliography{references}
+
 \end{document}

@@ -1,23 +1,23 @@
-\begin{table*}[!htbp]
+\begin{table*}[!t]
 \centering
-\caption{Two-dimensional \textbf{PLSQL-FINOPS} taxonomy mapping in-database procedural mechanisms to synthetic benchmark workloads and computational--financial cost trade-offs.}
+\caption{Two-Dimensional \textbf{PLSQL-FINOPS} Taxonomy Mapping In-Database Procedural Mechanisms to Synthetic Cloud--Premise Workloads and Monetary--Computational Trade-Offs}
 \label{tab:taxonomy_matrix}
 \footnotesize
-\setlength{\tabcolsep}{4pt}
-\renewcommand{\arraystretch}{1.18}
-\begin{tabular}{@{}p{2.7cm}p{3.0cm}p{3.2cm}p{3.0cm}p{3.0cm}@{}}
+\setlength{\tabcolsep}{4.5pt}
+\renewcommand{\arraystretch}{1.20}
+\begin{tabular}{@{}p{2.8cm}p{3.2cm}p{3.6cm}p{3.5cm}p{3.5cm}@{}}
 \toprule
-\textbf{Taxonomy Module} & \textbf{PL/SQL Mechanism} & \textbf{Synthetic Benchmark Workload} & \textbf{Cost Reduction (Savings)} & \textbf{Incurred Cost / Trade-off} \\
+\textbf{Taxonomy Module} & \textbf{PL/SQL Mechanism} & \textbf{Synthetic Benchmark Workload} & \textbf{Cloud / System Cost Savings} & \textbf{Incurred Cost / Trade-Off} \\
 \midrule
-\textbf{M1: High-Volume Ingestion \& ELT} & \texttt{BULK COLLECT}, \texttt{FORALL}, Pipelined Functions & TPC-DI/TPC-H Fact tables ($10^6$--$10^8$ rows; Uniform \& Zipfian skew) & Eliminates SQL--PL/SQL context-switching CPU overhead and staging I/O & Peak session PGA memory footprint bounded via \texttt{LIMIT} batch size \\
+\textbf{M1: High-Volume Ingestion \& ELT} & \texttt{BULK COLLECT}, \texttt{FORALL}, Pipelined Functions & TPC-DI/TPC-H Fact tables ($10^6$--$10^8$ rows; Uniform \& Zipfian skew) & Eliminates SQL--PL/SQL context-switching vCPU billing and staging I/O & Peak session PGA memory footprint bounded via \texttt{LIMIT} batch size \\
 \addlinespace[3pt]
-\textbf{M2: In-Database Data Gravity} & Stored procedures for selective filtering \& aggregation & 100M-row raw ledger/sensor logs filtered to $1\%$ high-selectivity output & Cuts Google Cloud network egress fees ($D_{\mathrm{egress}}$) and WAN latency & Consumes higher-priced RDBMS compute cores ($u_{\mathrm{CPU}}$) \\
+\textbf{M2: In-Database Data Gravity} & Co-located stored procedures for selective filtering & 100M-row raw ledger/sensor logs filtered to $1\%$ high-selectivity output & Cuts Google Cloud network egress fees ($D_{\mathrm{egress}}$) and WAN transfer delay & Consumes higher-priced RDBMS compute cores ($u_{\mathrm{CPU}}$) \\
 \addlinespace[3pt]
-\textbf{M3: Hybrid \& Semi-Structured} & External Tables on GCS + \texttt{JSON\_TABLE} & Nested JSON logs ($5$--$50$~GB on GCS) joined with relational master tables & Avoids duplicate relational storage allocation and ETL pipeline maintenance & Cross-tier object-storage read latency and GCS API request cost \\
+\textbf{M3: Hybrid Cloud JSON Lake} & External Tables on GCS + \texttt{JSON\_TABLE} / \texttt{JSON\_OBJECT\_T} & Nested JSON logs ($5$--$50$~GB on GCS) joined with relational master tables & Avoids duplicate block-storage provisioning and external ETL clusters & Cross-tier object-storage read latency and GCS API operation fees \\
 \addlinespace[3pt]
-\textbf{M4: Quality \& Governance} & \texttt{DBMS\_ERRLOG}, ACID, VPD \& \texttt{DBMS\_REDACT} & Fact streams injected with $5\%$--$15\%$ dirty records and PII columns & Prevents full-batch rollback re-runs and regulatory compliance penalties & Per-row runtime policy evaluation CPU and error-table redo I/O \\
+\textbf{M4: Quality \& Governance} & \texttt{DBMS\_ERRLOG}, ACID savepoints, VPD \& \texttt{DBMS\_REDACT} & Fact streams injected with $5\%$--$15\%$ dirty records and PII columns & Prevents full-batch rollback re-execution billing and compliance risk & Per-row runtime policy evaluation CPU and error-table redo I/O \\
 \addlinespace[3pt]
-\textbf{M5: Parallel Orchestration} & \texttt{DBMS\_PARALLEL} \texttt{\_EXECUTE} + CPU cap & Rolling account/inventory recalculation across $50$M--$100$M rows & Compresses wall-clock execution window without external Spark clusters & Concurrent IOPS contention and row-lock waits if uncapped \\
+\textbf{M5: Parallel Orchestration} & \texttt{DBMS\_PARALLEL} \texttt{\_EXECUTE} + $60\%$ CPU cap & Rolling account/inventory recalculation across $50$M--$100$M rows & Compresses wall-clock compute window without external Spark clusters & Concurrent IOPS contention and row-lock waits if uncapped \\
 \bottomrule
 \end{tabular}
 \end{table*}
