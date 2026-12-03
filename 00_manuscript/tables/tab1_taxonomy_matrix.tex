@@ -1,0 +1,23 @@
+\begin{table*}[!htbp]
+\centering
+\caption{Two-dimensional \textbf{PLSQL-FINOPS} taxonomy mapping in-database procedural mechanisms to synthetic benchmark workloads and computational--financial cost trade-offs.}
+\label{tab:taxonomy_matrix}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{@{}p{2.7cm}p{3.0cm}p{3.2cm}p{3.0cm}p{3.0cm}@{}}
+\toprule
+\textbf{Taxonomy Module} & \textbf{PL/SQL Mechanism} & \textbf{Synthetic Benchmark Workload} & \textbf{Cost Reduction (Savings)} & \textbf{Incurred Cost / Trade-off} \\
+\midrule
+\textbf{M1: High-Volume Ingestion \& ELT} & \texttt{BULK COLLECT}, \texttt{FORALL}, Pipelined Functions & TPC-DI/TPC-H Fact tables ($10^6$--$10^8$ rows; Uniform \& Zipfian skew) & Eliminates SQL--PL/SQL context-switching CPU overhead and staging I/O & Peak session PGA memory footprint bounded via \texttt{LIMIT} batch size \\
+\addlinespace[3pt]
+\textbf{M2: In-Database Data Gravity} & Stored procedures for selective filtering \& aggregation & 100M-row raw ledger/sensor logs filtered to $1\%$ high-selectivity output & Cuts Google Cloud network egress fees ($D_{\mathrm{egress}}$) and WAN latency & Consumes higher-priced RDBMS compute cores ($u_{\mathrm{CPU}}$) \\
+\addlinespace[3pt]
+\textbf{M3: Hybrid \& Semi-Structured} & External Tables on GCS + \texttt{JSON\_TABLE} & Nested JSON logs ($5$--$50$~GB on GCS) joined with relational master tables & Avoids duplicate relational storage allocation and ETL pipeline maintenance & Cross-tier object-storage read latency and GCS API request cost \\
+\addlinespace[3pt]
+\textbf{M4: Quality \& Governance} & \texttt{DBMS\_ERRLOG}, ACID, VPD \& \texttt{DBMS\_REDACT} & Fact streams injected with $5\%$--$15\%$ dirty records and PII columns & Prevents full-batch rollback re-runs and regulatory compliance penalties & Per-row runtime policy evaluation CPU and error-table redo I/O \\
+\addlinespace[3pt]
+\textbf{M5: Parallel Orchestration} & \texttt{DBMS\_PARALLEL} \texttt{\_EXECUTE} + CPU cap & Rolling account/inventory recalculation across $50$M--$100$M rows & Compresses wall-clock execution window without external Spark clusters & Concurrent IOPS contention and row-lock waits if uncapped \\
+\bottomrule
+\end{tabular}
+\end{table*}

@@ -1,0 +1,14 @@
+01_workloads/**/*.csv
+01_workloads/**/*.json
+*.dmp
+*.log
+*.aux
+*.bbl
+*.blg
+*.out
+*.pem
+*.key
+*service-account*.json
+.env
+__pycache__/
+.venv/

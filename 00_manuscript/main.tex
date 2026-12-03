@@ -1,0 +1,55 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage[scaled=0.90]{helvet}
+\usepackage{courier}
+\usepackage[a4paper,top=24mm,bottom=24mm,left=22mm,right=22mm,headheight=14pt]{geometry}
+\usepackage{amsmath,amsfonts,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage[labelfont={bf,sf,small},textfont={sf,small},labelsep=period]{caption}
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=blue!70!black,citecolor=blue!70!black,urlcolor=blue!70!black]{hyperref}
+\definecolor{springerblue}{RGB}{0, 102, 153}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\footnotesize\sffamily Noiumkar \quad \textit{PLSQL-FINOPS Research Framework \& Proposal}}
+\fancyhead[R]{\footnotesize\sffamily Page \thepage\ of \pageref*{LastPage}}
+\renewcommand{\headrulewidth}{0.4pt}
+\titleformat{\section}{\large\sffamily\bfseries\color{springerblue}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalsize\sffamily\bfseries}{\thesubsection}{0.6em}{}
+\setlength{\parindent}{0pt}\setlength{\parskip}{0.55em}\sloppy\raggedbottom
+\begin{document}
+{\footnotesize\sffamily\color{springerblue}\textbf{RESEARCH FRAMEWORK \& PROPOSAL} \hfill \textbf{Target Q1 Venue: Journal of Big Data}}\\[0.8em]
+{\LARGE\sffamily\bfseries PLSQL-FINOPS: A Two-Dimensional Taxonomy and Empirical Cost--Performance Benchmark of In-Database Big Data Processing Across On-Premise and Google Cloud Infrastructures}\\[0.8em]
+{\large\textbf{Preecha Noiumkar\textsuperscript{1, *}}}\\[4pt]
+{\small\itshape \textsuperscript{1}Department of Information Technology, Faculty of Informatics, Mahasarakham University, Maha Sarakham 44150, Thailand.\\
+\textsuperscript{*}Correspondence: \href{mailto:preecha.n@msu.ac.th}{preecha.n@msu.ac.th} \quad | \quad GitHub: \url{https://github.com/preecha-msu/PLSQL-FINOPS}}\\[0.6em]
+\noindent\rule{\textwidth}{0.8pt}
+\begin{quote}\small\sffamily
+\textbf{\color{springerblue}Abstract:} Following Design Science Research \cite{hevner2004design} and taxonomy synthesis principles \cite{nickerson2013method}, we propose \textbf{PLSQL-FINOPS}, coupling five PL/SQL Big Data support modules (M1--M5) with a dual-level computational and 3-regime financial cost model \cite{sivarajah2017critical,myalapalli2015high}. Benchmarks execute under locked vCPU/RAM/SSD parity across On-Premise Linux and \textbf{Google Cloud Platform (GCE + GCS)} over $10^6$--$10^8$ rows ($1$--$100$~GB) \cite{sridhar2017big,duta2020in}.
+\end{quote}
+\noindent\rule{\textwidth}{0.8pt}
+\section{Two-Dimensional Taxonomy and Workflow Architecture}
+\IfFileExists{figures/fig1_plsql_finops_workflow.pdf}{
+\begin{figure*}[!htbp]\centering
+\includegraphics[width=0.98\textwidth]{figures/fig1_plsql_finops_workflow.pdf}
+\caption{End-to-end architecture and experimental workflow of \textbf{PLSQL-FINOPS} across On-Premise and Google Cloud.}
+\label{fig:workflow}\end{figure*}}{}
+\input{tables/tab1_taxonomy_matrix.tex}
+\section{Parametric On-Premise vs.\ Google Cloud FinOps Model}
+\begin{equation}
+C_{\mathrm{On\text{-}Prem}}(\mathbf{r}) = \left( \frac{C_{\mathrm{HW}} + C_{\mathrm{Lic}}}{L \cdot H_{\mathrm{yr}}} + \frac{C_{\mathrm{Maint}} + C_{\mathrm{Admin}} + C_{\mathrm{Facility}}}{H_{\mathrm{yr}}} \right) \cdot \left( \frac{u_{\mathrm{CPU}}}{N_{\mathrm{cores}}} \right) \cdot t_{\mathrm{exec}} + \left( P_{\mathrm{kW}} \cdot t_{\mathrm{exec}} \cdot R_{\mathrm{elec}} \right)
+\end{equation}
+\begin{equation}
+C_{\mathrm{Cloud}}(\mathbf{r}, \mathcal{R}_k) = \left( N_{\mathrm{vCPU}} \cdot R_{\mathrm{compute}}^{(k)} \cdot t_{\mathrm{exec}} \right) + \left( V_{\mathrm{storage}} \cdot R_{\mathrm{storage}}^{(k)} \cdot \Delta t \right) + \left( I_{\mathrm{IO}} \cdot R_{\mathrm{IO}}^{(k)} \right) + \left( D_{\mathrm{egress}} \cdot R_{\mathrm{egress}}^{(k)} \right)
+\end{equation}
+\bibliographystyle{unsrt}
+\bibliography{references}
+\end{document}
