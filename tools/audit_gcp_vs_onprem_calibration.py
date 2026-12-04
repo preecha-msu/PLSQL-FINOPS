@@ -21,6 +21,8 @@ def cross_host_mann_whitney(gcp_vals: list[float], onp_vals: list[float]) -> tup
     if len(gcp_vals) < 5 or len(onp_vals) < 5:
         raise ValueError(f"Insufficient independent sample sizes: {len(gcp_vals)} vs {len(onp_vals)}")
     combined = gcp_vals + onp_vals
+    if max(combined) - min(combined) < 1e-12:
+        return (len(gcp_vals) * len(onp_vals)) / 2.0, 1.0
     has_ties = len(set(combined)) < len(combined)
     mode = "asymptotic" if has_ties else "exact"
     res = mannwhitneyu(gcp_vals, onp_vals, alternative="two-sided", method=mode)

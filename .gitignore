@@ -20,3 +20,6 @@ __pycache__/
 **/*.tfstate.*
 **/*.tfvars
 crash.log
+
+**/tfplan*
+**/*.bin
