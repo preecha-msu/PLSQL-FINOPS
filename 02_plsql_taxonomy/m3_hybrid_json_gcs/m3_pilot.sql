@@ -1,3 +1,4 @@
+SET DEFINE OFF
 -- =============================================================================
 -- MODULE M3: Hybrid Cloud JSON Lake (CLOB Block Duplication vs. External Table)
 -- Note: On GCE, mount GCS bucket to /opt/oracle/ext_data via gcsfuse or use DBMS_CLOUD

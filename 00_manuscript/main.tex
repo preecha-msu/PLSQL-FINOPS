@@ -81,6 +81,18 @@ C_{\mathrm{Cloud}}(\mathbf{r}, \mathcal{R}_k) = \left( N_{\mathrm{vCPU}} \cdot R
 \end{equation}
 where rate card $\mathcal{R}_k \in \{\text{GCP-Hyperscaler},\allowbreak \text{OCI-Native},\allowbreak \text{BYOL-Discounted}\}$ captures multi-provider licensing and egress asymmetry \cite{ferretti2014database,liu2023placement}. From (1)--(2), we compute unit processing costs ($\mathrm{USD}/10^6\text{ rows}$ and $\mathrm{USD}/\text{GB}$), solve for monthly break-even utilization $U_{\mathrm{break\text{-}even}}\%$, and verify statistical significance via paired Wilcoxon signed-rank tests ($\alpha = 0.05$) with Holm--Bonferroni correction.
 
+\section{Preliminary Pilot Evaluation (Oracle 18c EE)}
+To validate instrumentation feasibility prior to full $1$--$100$~GB scaling, we executed a $78$-run pilot campaign ($26$ configurations $\times$ $3$ repetitions across Cold and Warm buffer states) on an On-Premise \textbf{Oracle Database 18c Enterprise Edition (Release 18.3.0.0.0)} testbed over $200{,}000$ Zipfian-skewed fact rows, $50{,}000$ nested JSON logs, and $5\%$ injected dirty records (Fig.~\ref{fig:pilot_results} and Table~\ref{tab:pilot_results}). Array batching (\texttt{M1: PLSQL\_BULK\_5000}) achieves a $10.31\times$ cold-cache speedup ($12.370\text{ s} \rightarrow 1.200\text{ s}$), cutting Redo volume by $85.6\%$ and normalized GCP License-Included cost by $90.3\%$, while Pipelined streaming eliminates $99.87\%$ of Redo generation ($0.07$~MB). Co-located filtering (\texttt{M2}) eliminates $17.93$~MB of raw wire transfer per batch, reducing GCP FinOps unit expenditure by $98.4\%$--$99.5\%$. Zero-copy External Table JSON parsing (\texttt{M3}) delivers a $2.59\times$--$4.10\times$ speedup with zero staging Redo, and row-level error quarantine (\texttt{M4}) cuts rollback Redo by $38.8\%$ at a $4.2\%$ warm policy-evaluation overhead. Crucially, \texttt{M5} (\texttt{DOP=4}) reveals a scale-threshold boundary: on a $200{,}000$-row micro-batch where serial \texttt{MERGE} finishes in $0.620\text{ s}$, background scheduler job-spawning incurs $3.110$--$4.080\text{ s}$, motivating scale-gated parallel dispatch ($N \ge 5\times 10^6$ rows) in the full campaign.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/fig2_pilot_finops_results.pdf}
+\caption{Empirical pilot telemetry on Oracle Database 18c Enterprise Edition ($200{,}000$ Zipfian rows, $N=3$ repetitions): (a) M1 array batching sweet spot, (b) normalized GCP License-Included unit cost ($\mathrm{USD}/10^6$ rows) highlighting M2 egress savings and M5 micro-batch job-spawning overhead, and (c) Redo I/O volume reduction.}
+\label{fig:pilot_results}
+\end{figure*}
+
+\input{tables/tab2_pilot_results.tex}
+
 \section{12-Month Grant Execution Plan}
 \begin{itemize}
     \item \textbf{Months 1--3:} Formal taxonomy synthesis \cite{nickerson2013method} and deterministic TPC-DI/Zipfian/JSON dataset generation ($1$--$100$~GB).

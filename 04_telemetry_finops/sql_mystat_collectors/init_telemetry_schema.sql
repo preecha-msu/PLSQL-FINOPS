@@ -1,3 +1,4 @@
+SET DEFINE OFF
 CREATE TABLE plsql_finops_telemetry_log (
     run_id            NUMBER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     module_code       VARCHAR2(16),

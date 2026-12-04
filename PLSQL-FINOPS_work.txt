@@ -1,0 +1,134 @@
+ต้องอ้างอิงอย่างเป็นธรรมชาติเพื่อเชื่อมโยงสายธารงานวิจัย (Scholarly Lineage) ไม่ใช่การใส่อ้างอิงแบบยัดเยียด
+
+ชื่อหลักที่แนะนำ: PLSQL-FINOPS
+คำเต็มของชื่อย่อ: 
+
+ชื่อบทความวิจัยฉบับเต็ม (Q1 Manuscript Title):
+
+
+
+เหตุผลที่โดดเด่น: 
+
+IEEE Transactions on Cloud Computing
+Information Systems
+Future Generation Computer Systems
+Information Systems Frontiers
+Journal of Big Data
+
+********************orcid*********************************
+0009-0000-5964-4896
+
+******************1.*********คำสั่งก่อนเริ่มทำวิจัย******************************
+เริ่มดำเนินการตามกระบวนการ โดยยึกหลักแบบไม่มี bias  การดำเนินการทุกอย่างต้อง โดยยึดหลักการ "Zero Estimation / 100% Real Execution" (ไม่มีการประมาณการหรือจำลองตัวเลข ทุกค่าต้องเกิดจากการรันจริง วัดผลจริง และมี Log พร้อม SHA-256 ยืนยันความสอดคล้องทุกตาราง) ยืนยันข้อมูลจากการทดสอบจริง ก่อนสรุปคำตอบ ให้ตรวจสอบ Edge cases ของโค้ดชุดนี้ และเช็คความถูกต้องของสมการคณิตศาสตร์/สถิติทุกบรรทัด หากชุดคำสั่งมีบรรทัดที่ยาวให้แสดงทีละคำสั่ง แต่ถ้าสั้นให้เขียนสคลิปรวมกันรันตามลำดับ ต่อไปนี้ทุกครั้งที่มีการปรับปรุงแก้ไขโค้ด LaTeX ของบทความ ให้สร้างไฟล์ .zip ทับไปใหม่ทุกครั้งที่แก้ไข หากมีการแก้ไฟล์ .tex ให้ replace บน github CASCADE-SQL ไม่ต้องสำรอง วิเคราะห์ปัญหาในแต่ละข้อ จากนั้นสร้าง Task Checklist แยกตามหัวข้อ แล้วลงมือแก้ไขโค้ด/เอกสารตามรายการทีละข้อให้ครบถ้วน เมื่อทำแต่ละข้อเสร็จให้ติ๊กอัปเดตสถานะใน Checklist และสรุปผลการแก้ไขทั้งหมดให้ฉันตอนท้าย หากมีการดำเนินการทดลองให้แสดงโค้ด step-by-step รอยืนยันแล้วค่อยดำเนินการต่อไป
+
+******************2.*********คำสั่งทบทวน******************************
+เราวางเป้าหมายตีพิมพ์ใน Computers & Security (Elsevier) จงมองในมุมมอง reviewer ของวารสาร สิ่งที่ต้องดำเนินการเพิ่มเติม อุดช่องโหว่ของวิจัย และปิดข้อคำถามของ reviewer และให้ออกแบบการทดลองเพิ่มเพื่อเพิ่มความเข้มแข็งของงานวิจัย
+
+******************3.*********คำสั่งทบทวน******************************
+พร้อมสร้าง Master Task Checklist รอบยกระดับ Q1 (Phase 2 Hardening) และเริ่มแสดงโค้ดแบบ Step-by-Step รอคำยืนยันตั้งแต่ ขั้นแรก (อุดช่องโหว่ 256-byte Prefix-Padding + รัน Exp-2 และ Exp-1 เทียบ libinjection / XGBoost / Transformer) เลยครับ
+
+
+************ตรวจสอบว่า process ทำงานอยู่************************
+wsl -u root -e ps -C python3 -o pid,%cpu,%mem,etime,cmd
+
+Get-Process python -ErrorAction SilentlyContinue | Select-Object Id, CPU, WorkingSet64; Test-Path "E:\TeachPree\Research_Academic_Services\cascade-sql-q1\05_results_and_paper\raw_logs\rq5_xai_audit.json"
+*************************แก้ปัญหาโค้ด Error บ่อย*********************************
+แก้ปัญหา Step A error เด็ดขาด: เปลี่ยนรูปแบบโค้ดทั้งหมดเป็นคำสั่ง PowerShell ที่เขียนไฟล์ .py แบบ UTF-8 (No BOM) ลงโฟลเดอร์วิจัย D:\Research\CAPQ-Pareto และสั่ง python รันทดสอบให้อัตโนมัติ ไม่เกิดปัญหาคัดลอกโค้ด Python ไปชนกับไวยากรณ์ PowerShell อีก
+
+ตรวจสอบสมการและ Edge Cases ครบ 100%: โมดูล math_stats_core.py และ sha256_manifest.py มีชุดทดสอบ test_math_stats_edge_cases.py ตรวจสอบความแม่นยำของสมการ Normalization, Intel RAPL Wraparound, GCP Cost Unit Conversion, Regularized LinUCB Fallback, และสถิติ Wilcoxon / McNemar / Holm–Bonferroni ครบทุกกรณีสุดโต่ง
+
+
+****************************ตอนสุดท้าย*******************************************
+***ตารางตรวจสอบ Master Checklist ตั้งแต่เริ่มต้นจนจบ
+***อย่าลืม Zenodo DOI,ยืนยันข้อมูลจากการทดสอบจริง,สุ่มคำถามหรือตัวเลือกตามเกณฑ์
+
+
+
+***********************เพิ่ม Chat ใหม่************************************
+จากบทวิจารณ์ของ Reviewer ต่อไปนี้จงตรวจสอบและแก้ไขข้อมูล ทำแบบทดสอบเพื่อให้ได้ข้อมูลที่ถูกต้องตามหลักวิชาการ ในฐานะที่ปรึกษาวิจัย ให้มองในมุมอง reviewer แบบไม่มี bias ปรับปรุงให้ได้เปอร์เซนต์การตอบรับ 85% ขึ้นไป การดำเนินการทุกอย่างต้อง โดยยึดหลักการ "Zero Estimation / 100% Real Execution" (ไม่มีการประมาณการหรือจำลองตัวเลข ทุกค่าต้องเกิดจากการรันจริง วัดผลจริง และมี Log พร้อม SHA-256 ยืนยันความสอดคล้องทุกตาราง) ก่อนสรุปคำตอบ ให้ตรวจสอบ Edge cases ของโค้ดชุดนี้ และเช็คความถูกต้องของสมการคณิตศาสตร์/สถิติทุกบรรทัด หากชุดคำสั่งมีบรรทัดที่ยาวให้แสดงทีละคำสั่ง แต่ถ้าสั้นให้เขียนสคลิปรวมกันรันตามลำดับ
+ต่อไปนี้ทุกครั้งที่มีการปรับปรุงแก้ไขโค้ด LaTeX ของบทความ ให้สร้างไฟล์ D:\Research\CAPQ-Pareto-Overleaf-IEEE-TCC.zip ทับไปใหม่ทุกครั้งที่แก้ไข
+หากมีการแก้ไฟล์ .tex ให้ replace บน github ไม่ต้องสำรอง 
+วิเคราะห์ปัญหาในแต่ละข้อ จากนั้นสร้าง Task Checklist แยกตามหัวข้อ แล้วลงมือแก้ไขโค้ด/เอกสารตามรายการทีละข้อให้ครบถ้วน เมื่อทำแต่ละข้อเสร็จให้ติ๊กอัปเดตสถานะใน Checklist และสรุปผลการแก้ไขทั้งหมดให้ฉันตอนท้าย
+จะไม่ทำการเพิ่ม Hardware ในงานวิจัยนี้อีกแล้ว
+
+บทวิจารณ์คือ
+
+
+และตรวจสอบให้ดีอย่าให้สคลิปท์ขาดหาย แสดงโค้ดในแต่ละการทดลองเพื่อผู้วิจัยจะ copy เพื่อไปรันใน PowerShell ในเครื่อง Notebook ต่อไป
+
+
+*******************ถามคำถามให้วิเคราะห์**********************************
+เพื่่อ submission ที่ Computers & Security (Elsevier) ผมได้แก้เอกสารเบื้องต้นไปแล้ว ในฐานะผู้เชี่ยวชาญ จงมองในมุมมอง Reviewer ว่ามีโอกาสตอบรับกี่ % และคำแนะนำเพิ่มเติม เพิ่มกระบวนการใดเพื่อสร้างความน่าเชื่อถือ และน้ำหนักของงานวิจัย ผมได้แก้เอกสารเบื้องต้นไปแล้ว ในฐานะผู้เชี่ยวชาญ จงมองในมุมมอง Reviewer ว่ามีโอกาสตอบรับกี่ % และคำแนะนำเพิ่มเติม เพิ่มกระบวนการใดเพื่อสร้างความน่าเชื่อถือ และน้ำหนักของงานวิจัย
+*******************ก่อนเริ่มคำวิจารณ์ใหม่**********************************
+ต่อไปนี้หากมีการแก้ไขปรับปรุงให้สร้างเป็น V5 โดยน้ำข้อมูลทั้งหมด รูปภาพ ตาราง ข้อมูลปัจจุบันจาก V4 เป็นข้อมูลตั้งต้นทั้งหมดโดยไม่ยุ่งเกี่ยวกับไฟล์ V4
+
+ช่วยสร้างสคริปต์ PowerShell สำหรับโคลนโปรเจกต์จาก V4 แยกออกมาเป็นโฟลเดอร์ cascade-sql-q1-v5 และตั้งค่า Git branch v5-main โดยไม่กระทบไฟล์ V4 V3 V2 และ V1 เดิม
+
+ช่วยสร้างสคริปต์อัปเดต main.tex ให้ชี้ไปยังโฟลเดอร์ tables_latex_v5, figures_pdf_v5, metrics_v5_macros.tex และตั้งระบบคอมไพล์ CASCADE-SQL_Manuscript_V5.pdf พร้อม CASCADE-SQL_V5.zip
+******************ให้แก้ตาม Reviewer**********************************
+จากบทวิจารณ์ของ Reviewer ต่อไปนี้จงตรวจสอบและแก้ไขข้อมูล ทำแบบทดสอบเพื่อให้ได้ข้อมูลที่ถูกต้องตามหลักวิชาการ ในฐานะที่ปรึกษาวิจัย ให้มองในมุมอง reviewer แบบไม่มี bias ปรับปรุงให้ได้เปอร์เซนต์การตอบรับ 85% ขึ้นไป การดำเนินการทุกอย่างต้อง โดยยึดหลักการ "Zero Estimation / 100% Real Execution" (ไม่มีการประมาณการหรือจำลองตัวเลข ทุกค่าต้องเกิดจากการรันจริง วัดผลจริง และมี Log พร้อม SHA-256 ยืนยันความสอดคล้องทุกตาราง) ก่อนสรุปคำตอบ ให้ตรวจสอบ Edge cases ของโค้ดชุดนี้ และเช็คความถูกต้องของสมการคณิตศาสตร์/สถิติทุกบรรทัด หากชุดคำสั่งมีบรรทัดที่ยาวให้แสดงทีละคำสั่ง แต่ถ้าสั้นให้เขียนสคลิปรวมกันรันตามลำดับ วิเคราะห์ปัญหาในแต่ละข้อ จากนั้นสร้าง Task Checklist แยกตามหัวข้อ แล้วลงมือแก้ไขโค้ด/เอกสารตามรายการทีละข้อให้ครบถ้วน เมื่อทำแต่ละข้อเสร็จให้ติ๊กอัปเดตสถานะใน Checklist และสรุปผลการแก้ไขทั้งหมดให้ฉันตอนท้าย หากจำเป็นต้องเพิ่มการทดลองและhardware ให้วิเคราะห์นำหนักและความเป็นไปได้ ให้แสดงโค้ดแบบ step by step ยืนยันแล้วค่อยดำเนินการต่อไป
+
+คำวิจารณ์คือ
+
+*********************เปลี่ยน Reviewer 
+จงวิเคราะห์คำวิจารณ์ของ Reviewer ต่อไปนี้ไม่ให้แก้ข้อมูลเดิมที่ดีอยู่แล้ว แต่ให้เพิ่มจุดแข็ง น้ำหนักความน่าเชื่อถือของข้อมูล หากจำเป็นต้องทดสอบเพิ่มเพื่อนำข้อมูลมาเปรียบเทียบกับข้อมูลที่มีอยู่ ให้วิเคราะห์ความจำเป็น หากจำเป็นมากให้ออกแบบขั้นตอนการทดลอง แต่หากมีผลน้อยไม่ต้องดำเนินการ 
+คำวิจารณ์คือ
+
+**************คำถามให้ตรวจสอบสุดท้าย****************************************
+ในถานะที่ปรึกษาวิจัย จงมองในมุมอง reviewer แบบไม่มี bias ปรับปรุงให้ได้เปอร์เซนต์การตอบรับ 85% ขึ้นไป การดำเนินการทุกอย่างต้อง โดยยึดหลักการ "Zero Estimation / 100% Real Execution" (ไม่มีการประมาณการหรือจำลองตัวเลข ทุกค่าต้องเกิดจากการรันจริง วัดผลจริง และมี Log พร้อม SHA-256 ยืนยันความสอดคล้องทุกตาราง) ก่อนสรุปคำตอบ ให้ตรวจสอบ Edge cases ของโค้ดชุดนี้ และเช็คความถูกต้องของสมการคณิตศาสตร์/สถิติทุกบรรทัด หากชุดคำสั่งมีบรรทัดที่ยาวให้แสดงทีละคำสั่ง แต่ถ้าสั้นให้เขียนสคลิปรวมกันรันตามลำดับ วิเคราะห์ปัญหาในแต่ละข้อ จากนั้นสร้าง Task Checklist แยกตามหัวข้อ แล้วลงมือแก้ไขโค้ด/เอกสารตามรายการทีละข้อให้ครบถ้วน เมื่อทำแต่ละข้อเสร็จให้ติ๊กอัปเดตสถานะใน Checklist และสรุปผลการแก้ไขทั้งหมดให้ฉันตอนท้าย หากจำเป็นต้องเพิ่มการทดลองและhardware ให้วิเคราะห์นำหนักและความเป็นไปได้ รวมถึงเพิ่ม Zenodo DOI,ยืนยันข้อมูลจากการทดสอบจริง และ Github ให้แสดงโค้ดแบบ step by step ยืนยันแล้วค่อยดำเนินการต่อไป
+
+*************************************
+สรุปความต้องการด้าน Hardware: ไม่จำเป็นต้องจัดซื้อหรือเช่า Hardware ใหม่เพิ่มเติม เครื่องปัจจุบันของคุณ (i5-13420H + RAM 64 GB + RTX 2050 4 GB + Docker Desktop) มีสมรรถนะเพียงพอ 100% สำหรับการรันจริงทุกการทดลองข้างต้น (หากมี gcloud CLI เชื่อมต่ออยู่แล้ว สามารถรันซ้ำเฉพาะส่วน In-Region Cloud Run Cold-Start เสริมได้โดยอยู่ในโควตา Free Tier)
+
+
+Text-to-SQL synthesis, verification, database query optimization and security, collaborative virtual learning systems, machine learning, deep learning architecture design, neural network activation functions, genomic sequence classification
+
+Machine Learning,Distributed Systems,Database Systems,Cybersecurity,Educational Technology
+
+หากนำไปเป็น citation ในงานวิจัยใหม่ของผมเองจะมีปัญหาหรือไม่
+Noiumkar, P. (2012). The SQL injection attacking prevention applying the design techniques of IPTABLES. Journal of Convergence Information Technology, 7(22).
+
+
+**************************1. ORACLE SET UP***************ITMSU***SYS***ORACLE**************************
+$MyService   = "ITMSU"          # <-- แก้เป็นชื่อ Service ที่เจอในขั้นตอนที่ 1 (เช่น XEPDB1, XE, ORCL, ORCLPDB)
+$SysPassword = "ORACLE" # <-- แก้เป็นรหัสผ่านผู้ใช้ SYS หรือ SYSTEM ของ Oracle ในเครื่องคุณ
+
+$TargetRoot  = "E:\TeachPree\Research_Academic_Services\PLSQL-FINOPS"
+$ExtDirWin   = "$TargetRoot\01_workloads\pilot_generated"
+New-Item -ItemType Directory -Force -Path $ExtDirWin | Out-Null
+Set-Location -Path $TargetRoot
+
+# 1) สร้างสคริปต์เปิดสิทธิ์สำหรับ Native Windows Oracle (ชี้ DIRECTORY ไปที่ไดรฟ์ E: โดยตรง)
+$sysWinSql = @"
+DECLARE
+    v_cnt NUMBER;
+BEGIN
+    SELECT COUNT(*) INTO v_cnt FROM dba_users WHERE username = 'FINOPS_BENCH';
+    EXECUTE IMMEDIATE 'ALTER SESSION SET "_ORACLE_SCRIPT"=TRUE';
+    IF v_cnt = 0 THEN
+        EXECUTE IMMEDIATE 'CREATE USER finops_bench IDENTIFIED BY "FinOps2026#Bench" QUOTA UNLIMITED ON USERS';
+    ELSE
+        EXECUTE IMMEDIATE 'ALTER USER finops_bench IDENTIFIED BY "FinOps2026#Bench" QUOTA UNLIMITED ON USERS';
+    END IF;
+END;
+/
+GRANT CONNECT, RESOURCE, CREATE VIEW, CREATE JOB, ALTER SYSTEM TO finops_bench;
+GRANT SELECT ON sys.v_`$mystat TO finops_bench;
+GRANT SELECT ON sys.v_`$statname TO finops_bench;
+GRANT EXECUTE ON sys.dbms_parallel_execute TO finops_bench;
+GRANT EXECUTE ON sys.dbms_errlog TO finops_bench;
+GRANT EXECUTE ON sys.utl_file TO finops_bench;
+CREATE OR REPLACE DIRECTORY finops_ext_dir AS '$ExtDirWin';
+GRANT READ, WRITE ON DIRECTORY finops_ext_dir TO finops_bench;
+EXIT;
+"@
+[System.IO.File]::WriteAllText("$TargetRoot\01_workloads\00_grant_privs_win.sql", $sysWinSql, [System.Text.UTF8Encoding]::new($false))
+
+# 2) รันเปิดสิทธิ์ SYS -> รันชุดทดสอบ M1..M5 ทั้งหมด -> ดึงผลลัพธ์ออกเป็น CSV และตาราง LaTeX ทันที
+sqlplus "sys/$SysPassword@localhost:1521/$MyService as sysdba" "@01_workloads\00_grant_privs_win.sql"
+sqlplus "finops_bench/`"FinOps2026#Bench`"@localhost:1521/$MyService" "@run_all_pilot.sql"
+python tools\run_pilot_campaign.py --pull-db --dsn "localhost:1521/$MyService"
+
+
+
+

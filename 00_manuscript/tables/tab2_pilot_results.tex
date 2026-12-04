@@ -1,0 +1,39 @@
+\begin{table*}[!t]
+\centering
+\caption{Pilot Empirical Telemetry and Normalized Unit Processing Costs ($\mathrm{USD}/10^6$ Rows) Across Modules M1--M5}
+\label{tab:pilot_results}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lllrrrrrrr@{}}
+\toprule
+\textbf{Mod.} & \textbf{Execution Variant} & \textbf{Cache} & \textbf{Elapsed (s)} & \textbf{CPU (s)} & \textbf{Peak PGA (MB)} & \textbf{Egress (MB)} & \textbf{On-Prem} & \textbf{GCP BYOL} & \textbf{GCP Incl.} \\
+\midrule
+M1 & \texttt{BASELINE\_ROW\_LOOP} & COLD & 12.370 & 11.860 & 42.42 & 0.00 & \$0.0027 & \$0.0067 & \$0.0244 \\
+M1 & \texttt{BASELINE\_ROW\_LOOP} & WARM & 12.310 & 12.000 & 42.42 & 0.00 & \$0.0028 & \$0.0066 & \$0.0243 \\
+M1 & \texttt{PLSQL\_BULK\_25000} & COLD & 1.310 & 1.250 & 42.42 & 0.00 & \$0.0003 & \$0.0007 & \$0.0026 \\
+M1 & \texttt{PLSQL\_BULK\_25000} & WARM & 1.230 & 1.200 & 42.42 & 0.00 & \$0.0003 & \$0.0007 & \$0.0024 \\
+M1 & \texttt{PLSQL\_BULK\_500} & COLD & 1.310 & 1.300 & 42.42 & 0.00 & \$0.0003 & \$0.0007 & \$0.0026 \\
+M1 & \texttt{PLSQL\_BULK\_500} & WARM & 1.280 & 1.170 & 42.42 & 0.00 & \$0.0003 & \$0.0007 & \$0.0025 \\
+M1 & \texttt{PLSQL\_BULK\_5000} & COLD & 1.200 & 1.170 & 42.42 & 0.00 & \$0.0003 & \$0.0006 & \$0.0024 \\
+M1 & \texttt{PLSQL\_BULK\_5000} & WARM & 1.200 & 1.190 & 42.42 & 0.00 & \$0.0003 & \$0.0006 & \$0.0024 \\
+M1 & \texttt{PLSQL\_PIPELINED} & COLD & 2.490 & 2.430 & 42.42 & 0.00 & \$0.0006 & \$0.0013 & \$0.0049 \\
+M1 & \texttt{PLSQL\_PIPELINED} & WARM & 2.420 & 2.290 & 42.42 & 0.00 & \$0.0005 & \$0.0013 & \$0.0048 \\
+M2 & \texttt{BASELINE\_RAW\_EGRESS} & COLD & 0.650 & 0.650 & 42.42 & 17.93 & \$0.0001 & \$0.0078 & \$0.0087 \\
+M2 & \texttt{BASELINE\_RAW\_EGRESS} & WARM & 0.640 & 0.630 & 42.42 & 17.93 & \$0.0001 & \$0.0078 & \$0.0087 \\
+M2 & \texttt{PLSQL\_INDB\_GRAVITY} & COLD & 0.070 & 0.060 & 42.42 & 0.00 & \$0.0000 & \$0.0000 & \$0.0001 \\
+M2 & \texttt{PLSQL\_INDB\_GRAVITY} & WARM & 0.050 & 0.050 & 42.42 & 0.00 & \$0.0000 & \$0.0000 & \$0.0001 \\
+M3 & \texttt{BASELINE\_CLOB\_STAGING} & COLD & 3.060 & 2.980 & 42.42 & 0.00 & \$0.0027 & \$0.0066 & \$0.0241 \\
+M3 & \texttt{BASELINE\_CLOB\_STAGING} & WARM & 2.870 & 2.690 & 42.42 & 0.00 & \$0.0025 & \$0.0062 & \$0.0226 \\
+M3 & \texttt{PLSQL\_EXT\_JSON\_TABLE} & COLD & 1.180 & 1.140 & 42.42 & 0.00 & \$0.0010 & \$0.0025 & \$0.0093 \\
+M3 & \texttt{PLSQL\_EXT\_JSON\_TABLE} & WARM & 0.700 & 0.690 & 42.42 & 0.00 & \$0.0006 & \$0.0015 & \$0.0055 \\
+M4 & \texttt{BASELINE\_ABORT\_RERUN} & COLD & 1.790 & 1.670 & 42.42 & 0.00 & \$0.0004 & \$0.0010 & \$0.0035 \\
+M4 & \texttt{BASELINE\_ABORT\_RERUN} & WARM & 1.670 & 1.600 & 42.42 & 0.00 & \$0.0004 & \$0.0009 & \$0.0033 \\
+M4 & \texttt{PLSQL\_ERRLOG\_REDACT} & COLD & 1.750 & 1.610 & 42.42 & 0.00 & \$0.0004 & \$0.0009 & \$0.0035 \\
+M4 & \texttt{PLSQL\_ERRLOG\_REDACT} & WARM & 1.740 & 1.610 & 42.42 & 0.00 & \$0.0004 & \$0.0009 & \$0.0034 \\
+M5 & \texttt{BASELINE\_SERIAL\_BATCH} & COLD & 0.620 & 0.640 & 42.42 & 0.00 & \$0.0001 & \$0.0003 & \$0.0012 \\
+M5 & \texttt{BASELINE\_SERIAL\_BATCH} & WARM & 0.620 & 0.590 & 42.42 & 0.00 & \$0.0001 & \$0.0003 & \$0.0012 \\
+M5 & \texttt{PLSQL\_PARALLEL\_DOP\_4} & COLD & 4.080 & 0.930 & 42.42 & 0.00 & \$0.0005 & \$0.0022 & \$0.0080 \\
+M5 & \texttt{PLSQL\_PARALLEL\_DOP\_4} & WARM & 3.110 & 0.080 & 42.42 & 0.00 & \$0.0004 & \$0.0017 & \$0.0061 \\
+\bottomrule
+\end{tabular}
+\end{table*}

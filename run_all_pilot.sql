@@ -1,3 +1,4 @@
+SET DEFINE OFF
 -- =============================================================================
 -- PLSQL-FINOPS Master Pilot Test Runner (SQL*Plus / SQLcl)
 -- Usage: sqlplus finops_bench/"FinOps2026#Bench"@localhost:1521/FREEPDB1 @run_all_pilot.sql

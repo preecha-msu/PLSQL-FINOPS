@@ -1,3 +1,4 @@
+SET DEFINE OFF
 -- Run as SYSDBA inside FREEPDB1 (or target PDB):
 -- sqlplus sys/FinOpsSys2026#@localhost:1521/FREEPDB1 as sysdba @01_workloads/00_grant_privs_sys.sql
 ALTER SESSION SET CONTAINER = FREEPDB1;
