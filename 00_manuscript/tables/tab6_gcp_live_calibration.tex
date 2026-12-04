@@ -1,0 +1,26 @@
+\begin{table*}[!t]
+\centering
+\caption{Live Google Cloud Platform (\texttt{n2-standard-8}, 8~vCPUs, 500~GB \texttt{pd-ssd}, \texttt{gcsfuse} Cloud Storage; Linux \texttt{drop\_caches} + SGA flush) vs.\ On-Premise calibration at $S=1000$ ($10^6$ rows, $N=10$ isolated runs per host) and $S=1500$ parallel verification.}
+\label{tab:gcp_live_calibration}
+\scriptsize
+\setlength{\tabcolsep}{4.0pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+\textbf{Module \& Variant} & \textbf{On-Prem Med (s)} & \textbf{Live GCP Med (s)} & \textbf{Ratio $\eta_{\mathrm{time}}$} & \textbf{Shift $\hat{\Delta}_{\mathrm{HL}}$ (s)} & \textbf{MWU $p$-val} & \textbf{Live GCP (\$/1M)} & \textbf{Param.\ $\varepsilon_{\mathrm{FinOps}}$} \\
+\midrule
+M1: \texttt{ROW\_LOOP} & 62.2405 & 8.2386 & 0.13$\times$ & $-53.9953$ & $<0.0001$ & \$0.00354 & $+593.5\%$ \\
+M1: \texttt{BULK\_5000} & 5.9680 & 2.0565 & 0.34$\times$ & $-3.9086$ & $<0.0001$ & \$0.00110 & $+113.9\%$ \\
+M1: \texttt{PIPELINED} & 9.6080 & 2.5452 & 0.26$\times$ & $-7.0583$ & $<0.0001$ & \$0.00130 & $+192.1\%$ \\
+M2: \texttt{RAW\_EGRESS} & 3.3605 & 1.2816 & 0.38$\times$ & $-2.0940$ & $<0.0001$ & \$0.00825 & $+6.3\%$ \\
+M2: \texttt{INDB\_GRAVITY} & 0.1775 & 0.1369 & 0.77$\times$ & $-0.0398$ & $0.0002$ & \$0.00035 & $-80.1\%$ \\
+M3: \texttt{CLOB\_STG} (250k) & 13.5760 & 3.7794 & 0.28$\times$ & $-9.7440$ & $<0.0001$ & \$0.00607 & $+252.6\%$ \\
+M3: \texttt{GCS\_EXT\_JSON} & 3.5930 & 1.5692 & 0.44$\times$ & $-2.0088$ & $<0.0001$ & \$0.00258 & $+119.4\%$ \\
+M4: \texttt{ABORT\_RERUN} & 9.3180 & 2.5400 & 0.27$\times$ & $-6.6099$ & $<0.0001$ & \$0.00145 & $+153.0\%$ \\
+M4: \texttt{ERRLOG\_REDACT} & 19.1495 & 4.2088 & 0.22$\times$ & $-14.9178$ & $<0.0001$ & \$0.00211 & $+257.8\%$ \\
+M5: \texttt{SERIAL} ($10^6$) & 3.2645 & 1.1430 & 0.35$\times$ & $-2.0944$ & $0.0015$ & \$0.00076 & $+68.3\%$ \\
+M5: \texttt{DOP=4} ($10^6$) & 3.1260 & 3.0554 & 0.98$\times$ & $-0.0721$ & $0.0010$ & \$0.00121 & $+1.7\%$ \\
+M5: \texttt{DOP=4} ($1.5\times 10^6$) & 3.1275 & 3.0546 & 0.98$\times$ & $-0.0706$ & $0.0002$ & \$0.00081 & $+1.5\%$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
