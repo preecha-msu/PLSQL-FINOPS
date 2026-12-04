@@ -1,7 +1,12 @@
-\documentclass[final,3p,times,twocolumn]{elsarticle}
+\documentclass[10pt,journal,compsoc]{IEEEtran}
+\ifCLASSOPTIONcompsoc
+  \usepackage[nocompress]{cite}
+\else
+  \usepackage{cite}
+\fi
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
-\usepackage{amsmath,amsfonts,amssymb}
+\usepackage{amsmath,amssymb,amsfonts}
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{multirow}
@@ -10,84 +15,98 @@
 \usepackage{xurl}
 \usepackage[colorlinks=true,linkcolor=blue!70!black,citecolor=blue!70!black,urlcolor=blue!70!black]{hyperref}
 
-\journal{Information Systems}
 \sloppy
 \emergencystretch=3em
 \raggedbottom
 
+\markboth{IEEE TRANSACTIONS ON CLOUD COMPUTING}%
+{NOIUMKAR: PLSQL-FINOPS TAXONOMY AND MULTI-SCALE CLOUD--PREMISE BENCHMARK}
+
 \begin{document}
-\begin{frontmatter}
 
-\title{PLSQL-FINOPS: A Two-Dimensional Taxonomy and Empirical Cost--Performance Benchmark of In-Database Big Data Processing Across On-Premise and Google Cloud Infrastructures}
+\title{PLSQL-FINOPS: A Two-Dimensional Taxonomy and Multi-Scale Cost--Performance Benchmark of In-Database Big Data Processing Across On-Premise and Cloud Infrastructures}
 
-\author[msu]{Preecha Noiumkar\corref{cor1}}
-\ead{preecha.n@msu.ac.th}
-\cortext[cor1]{Corresponding author. Artifact Repository: \url{https://github.com/preecha-msu/PLSQL-FINOPS}}
-\address[msu]{Department of Information Technology, Faculty of Informatics, Mahasarakham University, Kham Riang, Kantharawichai, Maha Sarakham 44150, Thailand}
+\author{Preecha~Noiumkar%
+\IEEEcompsocitemizethanks{\IEEEcompsocthanksitem P. Noiumkar is with the Department of Information Technology, Faculty of Informatics, Mahasarakham University, Kham Riang, Kantharawichai, Maha Sarakham 44150, Thailand.\protect\\
+E-mail: preecha.n@msu.ac.th \quad | \quad Verified Artifact Repository: \url{https://github.com/preecha-msu/PLSQL-FINOPS}}%
+}
 
+\IEEEtitleabstractindextext{%
 \begin{abstract}
-Brownfield enterprises migrating operational relational workloads ($1$--$100$~GB per batch) to public clouds frequently encounter severe FinOps cost shocks driven by tuple-at-a-time procedural loops, cross-tier data egress, and asymmetric licensing rules. Following Design Science Research and formal taxonomy synthesis principles, we propose \textbf{PLSQL-FINOPS}, a two-dimensional framework coupling five PL/SQL Big Data support modules (M1--M5) with a dual-level kernel telemetry and 3-regime parametric financial cost model. To eliminate proprietary storage-offloading bias and session high-water-mark distortion, we execute a $260$-run isolated-session empirical campaign ($26$ configurations $\times 10$ repetitions across Cold and Warm buffer states) on \textbf{Oracle Database 18c Enterprise Edition} paired with parametric rate-card auditing on \textbf{Google Cloud Platform (n2-standard-8 + Cloud Storage)}. Empirical results with exact paired Wilcoxon signed-rank tests and Holm--Bonferroni correction ($\alpha=0.05$) demonstrate that array batching (\texttt{M1: LIMIT 5000}) delivers a $10.23\times$ cold speedup ($12.1960\text{ s} \rightarrow 1.1925\text{ s}$, $p_{\mathrm{adj}}=0.0312$) while bounding warm peak PGA to $7.36$~MB versus $20.98$~MB at \texttt{LIMIT 25000}; co-located filtering (\texttt{M2}) eliminates $17.93$~MB wire egress and reduces GCP License-Included unit cost by $98.9\%$; External Table \texttt{JSON\_TABLE} parsing (\texttt{M3}) achieves a $3.46\times$ cold speedup with zero Redo generation; row-level quarantine (\texttt{M4}) cuts rollback Redo by $38.8\%$ with statistically indistinguishable wall-clock latency ($p_{\mathrm{adj}}=1.0000$ Cold, $1.0000$ Warm); and chunked parallelism (\texttt{M5}) exposes a $4.96\times$ scheduler job-spawning penalty on $200{,}000$-row micro-batches, establishing a clear scale-gating threshold.
+Brownfield enterprises migrating operational relational workloads ($10^3$--$10^8$ rows per batch) onto public clouds frequently suffer severe FinOps cost shocks triggered by tuple-at-a-time procedural loops, cross-tier data egress, and asymmetric core licensing. Existing cloud literature addresses distributed Spark scheduling, multi-tenant data placement, and elastic microservice scaling, yet lacks an empirical framework linking in-database procedural mechanisms to multi-regime cloud-versus-premise unit economics. Following Design Science Research and formal taxonomy synthesis principles, we propose \textbf{PLSQL-FINOPS}, coupling five PL/SQL Big Data support modules (M1--M5) with isolated-session kernel telemetry and a 3-regime parametric FinOps model (On-Premise CapEx, Google Cloud Platform \texttt{n2-standard-8}, and OCI-Native sensitivity). Across $1{,}260$ real isolated executions on \textbf{Oracle Database 18c Enterprise Edition} spanning Cold/Warm states, seven standard scale tiers $S \in \{1, 10, 30, 100, 300, 500, 1000\}$ ($10^3$--$10^6$ rows), $S=1500$ parallel verification ($1.5\times 10^6$ rows), skew, dirty-rate, and hard-parse sensitivity checks, exact paired Wilcoxon signed-rank tests ($\alpha=0.05$) establish five key findings: (1) \texttt{M1: LIMIT 5000} scales linearly ($\hat{\beta}=0.991, R^2=0.9997$), delivering a $10.43\times$ speedup at $10^6$ rows ($62.24\text{ s}\rightarrow5.97\text{ s}$) while bounding warm PGA to $7.36$~MB versus $20.98$~MB at \texttt{LIMIT 25000}; (2) co-located filtering (\texttt{M2}) eliminates $89.65$~MB wire egress per $10^6$ rows, cutting GCP License-Included cost by $99.2\%$; (3) External Table \texttt{JSON\_TABLE} parsing (\texttt{M3}) yields a $3.78\times$ speedup at $250{,}000$ JSON documents with zero Redo, though hard-parse shared-pool flushing adds $+84.2\%$ latency; (4) row-level quarantine (\texttt{M4}) bounds peak PGA at $10^6$ rows from $99.48$~MB to $7.92$~MB ($-92.0\%$) and cuts Redo by $30.2\%$ while exhibiting linear quarantine-logging cost under $5\%$--$15\%$ dirty rates; and (5) chunked parallelism (\texttt{M5: DOP=4}) crosses serial execution at an exact empirical threshold of $N^* = 945,883$ rows, accelerating $1.5\times 10^6$-row batches by $1.62\times$ ($5.07\text{ s}\rightarrow3.13\text{ s}$).
 \end{abstract}
 
-\begin{keyword}
-In-database Big Data processing \sep PL/SQL optimization \sep Cloud FinOps \sep Data gravity \sep Hybrid JSON analytics \sep Empirical database benchmark
-\end{keyword}
+\begin{IEEEkeywords}
+Cloud FinOps, cloud database cost modeling, data gravity, Google Cloud benchmark, in-database Big Data processing, multi-scale empirical evaluation, PL/SQL optimization.
+\end{IEEEkeywords}}
 
-\end{frontmatter}
+\maketitle
+\IEEEdisplaynontitleabstractindextext
+\IEEEpeerreviewmaketitle
 
-\section{Introduction and Related Lineage}
-While petabyte-scale unstructured analytics rely on distributed Data Lakehouses \cite{harby2025datalakehouse,hashem2015rise}, operational Big Data batches in banking, healthcare, and public-sector enterprises predominantly span $1$--$100$~GB ($10^6$--$10^8$ rows) \cite{sridhar2017big}. Wholesale RDB-to-NoSQL conversion introduces high rewrite effort and join-locality losses \cite{kuszera2022exploring}, whereas shipping raw tuples out of relational engines incurs network bottlenecks and cloud egress fees \cite{bress2013coprocessor,duta2020compiling}. Conversely, unoptimized procedural loops inflate cloud compute expenditure \cite{myalapalli2015high}. Extending Big Data challenge taxonomies \cite{sivarajah2017critical,hashem2015rise}, memory-aware ETL scheduling \cite{karagiannis2013scheduling}, and variety-aware JSON OLAP \cite{gallinucci2019approximate,chouder2019exodus}, \textbf{PLSQL-FINOPS} unifies in-database procedural mechanisms with verifiable On-Premise and Google Cloud unit economics.
+\IEEEraisesectionheading{\section{Introduction and Cloud Lineage}\label{sec:introduction}}
+\IEEEPARstart{M}{onetary} cost efficiency and predictable batch latency represent primary architectural bottlenecks when migrating enterprise relational pipelines to public clouds \cite{zhou2014monetary,ferretti2014database}. While multi-terabyte unstructured analytics rely on distributed Spark workflow schedulers \cite{rajput2024spark}, operational enterprise batches predominantly process $10^5$--$10^8$ structured and semi-structured records \cite{sridhar2017big}. Exporting raw relational tuples across cloud tiers incurs network egress fees and serialization overhead \cite{liu2023placement,duta2020compiling}, whereas unoptimized row-by-row procedural cursors inflate elastic cloud compute bills \cite{myalapalli2015high,yu2022microscaler}. Extending cloud database cost evaluation \cite{ferretti2014database}, workflow cost transformation \cite{zhou2014monetary}, batch amortization \cite{zhang2022mark}, and reproducible cloud benchmarking \cite{wang2023reproducible}, \textbf{PLSQL-FINOPS} provides a formal two-dimensional taxonomy, $1{,}260$-run kernel-instrumented empirical benchmark, and 3-regime FinOps decision tool.
 
-\begin{figure*}[!htbp]
+\begin{figure*}[!t]
 \centering
-\IfFileExists{figures/fig1_plsql_finops_workflow.pdf}{
 \includegraphics[width=0.98\textwidth]{figures/fig1_plsql_finops_workflow.pdf}
-}{}
 \caption{End-to-end architecture and experimental workflow of \textbf{PLSQL-FINOPS} across On-Premise and Google Cloud infrastructures.}
 \label{fig:workflow}
 \end{figure*}
 
 \section{Two-Dimensional Taxonomy Synthesis}
-Following Design Science Research \cite{hevner2004design} and Nickerson et al.\ \cite{nickerson2013method}, Fig.~\ref{fig:workflow} and Table~\ref{tab:taxonomy_matrix} map five PL/SQL modules (M1--M5) onto computational and financial cost trade-offs: \textbf{M1} (\texttt{BULK COLLECT}, \texttt{FORALL}, Pipelined streaming) \cite{karagiannis2013scheduling,myalapalli2015high}, \textbf{M2} (co-located Data Gravity filtering) \cite{bress2013coprocessor}, \textbf{M3} (External Tables + \texttt{JSON\_TABLE}) \cite{harby2025datalakehouse,kuszera2022exploring,gallinucci2019approximate,chouder2019exodus}, \textbf{M4} (\texttt{DBMS\_ERRLOG} and dynamic PII redaction) \cite{sivarajah2017critical,hashem2015rise}, and \textbf{M5} (\texttt{DBMS\_PARALLEL\_EXECUTE}).
+Following Design Science Research \cite{hevner2004design} and Nickerson et al.\ \cite{nickerson2013method}, Fig.~\ref{fig:workflow} and Table~\ref{tab:taxonomy_matrix} classify in-database Big Data support \cite{sivarajah2017critical} into five procedural modules: \textbf{M1} (\texttt{BULK COLLECT}, \texttt{FORALL}, Pipelined functions) \cite{zhang2022mark,myalapalli2015high}, \textbf{M2} (co-located Data Gravity filtering) \cite{liu2023placement}, \textbf{M3} (External Tables + \texttt{JSON\_TABLE}) \cite{liu2023placement,zhou2014monetary}, \textbf{M4} (\texttt{DBMS\_ERRLOG} and PII redaction) \cite{ferretti2014database}, and \textbf{M5} (\texttt{DBMS\_PARALLEL\_EXECUTE}) \cite{rajput2024spark,yu2022microscaler}.
 
 \input{tables/tab1_taxonomy_matrix.tex}
 
-\section{Telemetry Instrumentation and FinOps Equations}
-To prevent session high-water-mark contamination in \texttt{session pga memory max} and centisecond quantization bias, each repetition executes inside an isolated OS process capturing microsecond timestamps (\texttt{LOCALTIMESTAMP}), \texttt{V\$MYSTAT} deltas, and background worker CPU from \texttt{USER\_SCHEDULER\_JOB\_RUN\_DETAILS}:
+\section{Kernel Telemetry and 3-Regime FinOps Model}
+Each repetition executes inside a fresh OS process to prevent \texttt{session pga memory max} high-water-mark carry-over, recording microsecond timestamps (\texttt{LOCALTIMESTAMP}), \texttt{V\$MYSTAT} deltas, and background slave CPU filtered strictly on \texttt{TASK\$\_\%} in \texttt{USER\_SCHEDULER\_JOB\_RUN\_DETAILS} with thread cap $C_{\max}(W)=1$ for $W=0$ and $\min(1+W, N_{\mathrm{cores}})$ for $W>0$:
 \begin{equation}
-t_{\mathrm{CPU,total}} = t_{\mathrm{CPU,coord}} + \sum_{w=1}^{W} t_{\mathrm{CPU,worker}}^{(w)}, \qquad t_{\mathrm{hr}} = \frac{t_{\mathrm{exec}}}{3600}, \qquad \phi_{\mathrm{core}} = \frac{\min\!\big(\max(t_{\mathrm{CPU,total}}/t_{\mathrm{exec}}, 0.01), C_{\max}(W)\big)}{N_{\mathrm{cores}}}.
+t_{\mathrm{CPU,total}} = t_{\mathrm{CPU,coord}} + \sum_{w=1}^{W} t_{\mathrm{CPU,worker}}^{(w)}, \quad \phi_{\mathrm{core}} = \frac{\min\!\big(\max(t_{\mathrm{CPU,total}}/t_{\mathrm{exec}}, 0.01), C_{\max}(W)\big)}{N_{\mathrm{cores}}}.
 \end{equation}
-Let $H_{\mathrm{yr}} = 8{,}760\text{ hr/yr}$ and $L = 5\text{ yr}$. The amortized On-Premise cost per batch ($C_{\mathrm{On\text{-}Prem}}$) apportions hardware/licensing CapEx, annual operations OpEx, and load-proportional server power ($P_{\mathrm{idle}} = 0.15\text{ kW}$, $P_{\mathrm{max}} = 0.45\text{ kW}$):
+With $H_{\mathrm{yr}}=8{,}760\text{ hr}$, $H_{\mathrm{mo}}=730\text{ hr}$, $L=5\text{ yr}$, $t_{\mathrm{hr}}=t_{\mathrm{exec}}/3600$, and $P_{\mathrm{srv}}(\phi_{\mathrm{core}})=P_{\mathrm{idle}}+(P_{\mathrm{max}}-P_{\mathrm{idle}})\phi_{\mathrm{core}}$, batch costs across On-Premise and Cloud regimes $\mathcal{R}_k \in \{\text{GCP-BYOL}, \text{GCP-Incl}, \text{OCI-BYOL}, \text{OCI-Incl}\} $ (8-vCPU instance rate $R_{\mathrm{inst}}^{(k)}$, discount $\delta \in \{0, 0.25, 0.50\}$, and OCI piecewise $10$~TB/month free egress quota) are:
 \begin{equation}
-C_{\mathrm{On\text{-}Prem}}(\mathbf{r}) = \left( \frac{C_{\mathrm{HW}} + C_{\mathrm{Lic}}}{L \cdot H_{\mathrm{yr}}} + \frac{C_{\mathrm{Ops}}}{H_{\mathrm{yr}}} \right) \phi_{\mathrm{core}} \cdot t_{\mathrm{hr}} + \Big( P_{\mathrm{idle}} + (P_{\mathrm{max}} - P_{\mathrm{idle}}) \phi_{\mathrm{core}} \Big) t_{\mathrm{hr}} R_{\mathrm{elec}}.
+C_{\mathrm{On\text{-}Prem}}(\mathbf{r}) = \left( \frac{C_{\mathrm{HW}} + C_{\mathrm{Lic}}}{L \cdot H_{\mathrm{yr}}} + \frac{C_{\mathrm{Ops}}}{H_{\mathrm{yr}}} \right) \phi_{\mathrm{core}} t_{\mathrm{hr}} + P_{\mathrm{srv}}(\phi_{\mathrm{core}}) t_{\mathrm{hr}} R_{\mathrm{elec}},
 \end{equation}
-For public cloud regime $\mathcal{R}_k \in \{\text{GCP-BYOL}, \text{GCP-Incl}\} $ with instance hourly rate $R_{\mathrm{inst}}^{(k)}$ covering all $N_{\mathrm{vCPU}} = 8$ vCPUs (avoiding $N_{\mathrm{vCPU}}$ double-counting), discount $\delta \in [0,1)$, physical reads $I_{\mathrm{phys}}$, and wire egress $D_{\mathrm{egress}}$ (GB):
 \begin{equation}
-C_{\mathrm{Cloud}}(\mathbf{r}, \mathcal{R}_k) = (1 - \delta)\left( R_{\mathrm{inst}}^{(k)} \cdot t_{\mathrm{hr}} + \frac{I_{\mathrm{phys}}}{10^6} R_{\mathrm{IO}}^{(k)} + D_{\mathrm{egress}} R_{\mathrm{egress}}^{(k)} \right), \qquad \mathrm{UnitCost} = \frac{C}{N_{\mathrm{rows}} / 10^6}.
+C_{\mathrm{Cloud}}(\mathbf{r}, \mathcal{R}_k) = (1 - \delta)\left( R_{\mathrm{inst}}^{(k)} t_{\mathrm{hr}} + \frac{I_{\mathrm{phys}}}{10^6} R_{\mathrm{IO}}^{(k)} + D_{\mathrm{egress,bill}}^{(k)} R_{\mathrm{egress}}^{(k)} \right).
 \end{equation}
+Equating monthly On-Premise TCO ($\alpha_0 + \alpha_1 U$) against monthly cloud expenditure ($S_{\mathrm{mo}}^{(k)} + \beta_1^{(k)}(\delta) U$) yields the exact monthly break-even server utilization rate $U^* = (\alpha_0 - S_{\mathrm{mo}}^{(k)})/(\beta_1^{(k)}(\delta) - \alpha_1)$.
 
-\section{Empirical Evaluation (260 Isolated Runs on Oracle 18c EE)}
-We executed $260$ isolated runs ($13$ variants $\times 2$ cache states $\times 10$ repetitions) over $200{,}000$ Zipfian fact rows, $50{,}000$ nested JSON logs, and $5\%$ dirty records on Oracle Database 18c Enterprise Edition (Release 18.3.0.0.0). Two-sided exact paired Wilcoxon signed-rank tests ($N=10$, minimum attainable $p = 0.00195$) with Holm--Bonferroni correction across all $16$ non-baseline pairs are reported in Fig.~\ref{fig:pilot_results} and Table~\ref{tab:pilot_results}:
-\begin{itemize}
-    \item \textbf{M1 (Memory--Latency Sweet Spot):} \texttt{PLSQL\_BULK\_5000} achieves the fastest median latency in both Cold ($1.1925\text{ s}$, $10.23\times$ speedup, $p_{\mathrm{adj}}=0.0312$) and Warm ($1.1760\text{ s}$, $10.43\times$ speedup) states, cutting GCP License-Included cost by $90.2\%$. Isolated warm sessions confirm monotonic PGA growth across array sizes: $4.29$~MB (\texttt{LIMIT 500}), $7.36$~MB (\texttt{LIMIT 5000}), and $20.98$~MB (\texttt{LIMIT 25000}), while \texttt{PLSQL\_PIPELINED} reduces Redo volume by $99.89\%$ ($54.97\rightarrow0.06$~MB).
-    \item \textbf{M2 (Data Gravity):} \texttt{PLSQL\_INDB\_GRAVITY} compresses execution from $0.6500\text{ s}$ to $0.0470\text{ s}$ Cold ($13.83\times$) and $0.0080\text{ s}$ Warm ($72.12\times$, $p_{\mathrm{adj}}=0.0312$), eliminating $17.93$~MB wire egress and reducing GCP License-Included cost by $98.9\%$.
-    \item \textbf{M3 (Hybrid JSON):} \texttt{PLSQL\_EXT\_JSON\_TABLE} yields a $3.46\times$ cold speedup ($2.6375\rightarrow0.7615\text{ s}$, $p_{\mathrm{adj}}=0.0312$), cutting cloud unit cost by $71.1\%$ and eliminating $28.57$~MB of CLOB staging Redo.
-    \item \textbf{M4 (Unbiased Governance Trade-off):} \texttt{DBMS\_ERRLOG} + PII redaction reduces rollback Redo by $38.8\%$ ($49.30\rightarrow30.17$~MB) and peak PGA from $22.29$~MB to $7.79$~MB, while maintaining statistically equivalent wall-clock time ($p_{\mathrm{adj}}=1.0000$ Cold; $p_{\mathrm{adj}}=1.0000$ Warm).
-    \item \textbf{M5 (Micro-Batch Parallelism Boundary):} Aggregating worker CPU reveals $1.0500\text{ s}$ total CPU for \texttt{DOP=4} versus $0.6350\text{ s}$ serial, while scheduler job-spawning inflates wall-clock time to $3.1130\text{ s}$ versus $0.6275\text{ s}$ serial ($p_{\mathrm{adj}}=0.0312$), proving that parallel chunking must be gated to multi-million-row batches.
-\end{itemize}
+\section{Empirical Evaluation (1,260 Real Executions)}
+\subsection{Cold vs.\ Warm Baseline Campaign (260 Isolated Runs)}
+Fig.~\ref{fig:pilot_results} and Table~\ref{tab:pilot_results} report the $260$-run Cold/Warm baseline ($200{,}000$ rows, $N=10$). Fresh session isolation proves monotonic warm PGA allocation across \texttt{M1} array limits ($4.29$~MB at \texttt{LIMIT 500}, $7.36$~MB at \texttt{LIMIT 5000}, and $20.98$~MB at \texttt{LIMIT 25000}), establishing \texttt{LIMIT 5000} and \texttt{PIPELINED} on the non-dominated Latency--PGA--Redo Pareto frontier while \texttt{LIMIT 25000} is strictly dominated.
 
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=0.98\textwidth]{figures/fig2_pilot_finops_results.pdf}
-\caption{Verified 260-run empirical benchmark on Oracle Database 18c Enterprise Edition ($N=10$ isolated repetitions per bar): (a) M1 cold latency with warm peak PGA footprint in parentheses, (b) normalized GCP License-Included cost ($\mathrm{USD}/10^6$ rows), and (c) Redo log I/O reduction.}
+\caption{Verified 260-run Cold/Warm benchmark on Oracle Database 18c EE ($200{,}000$ rows, $N=10$): (a) M1 cold latency and warm peak PGA, (b) GCP License-Included cost ($\mathrm{USD}/10^6$ rows), and (c) Redo I/O reduction.}
 \label{fig:pilot_results}
 \end{figure*}
 
 \input{tables/tab2_pilot_results.tex}
 
-\section{Threats to Validity and Grant Scaling Roadmap}
-First, on single-host Windows, \texttt{ALTER SYSTEM FLUSH BUFFER\_CACHE} clears Oracle SGA buffers while OS file-cache pages remain managed by the host kernel; upcoming Linux/GCE deployments ($1$--$100$~GB) add root-level page-cache drops (\texttt{/proc/sys/vm/drop\_caches}). Second, under least-privilege \texttt{V\$MYSTAT} access, \texttt{M5} Redo reflects coordinator logging while CPU captures all worker slaves via \texttt{USER\_SCHEDULER\_JOB\_RUN\_DETAILS}. Full-scale $10^7$--$10^8$-row campaigns across GCE and GCS will establish exact multi-terabyte Pareto frontiers.
+\subsection{Multi-Scale, Crossover, and 3-Regime FinOps Analysis (1,000 Isolated Runs)}
+Fig.~\ref{fig:multiscale} and Table~\ref{tab:multiscale_results} synthesize $1{,}000$ additional isolated runs across $S \in \{1, 10, 30, 100, 300, 500, 1000\}$ ($10^3$--$10^6$ rows), $S=1500$ ($1.5\times 10^6$ rows), and sensitivity regimes:
+\begin{itemize}
+    \item \textbf{Asymptotic Scaling (M1--M3):} Both \texttt{M1} Row-Loop ($\hat{\beta}=0.997, R^2=1.0000$) and \texttt{BULK 5000} ($\hat{\beta}=0.991, R^2=0.9997$) scale linearly, preserving a $10.43\times$ speedup at $S=1000$ ($62.24\text{ s}\rightarrow5.97\text{ s}$), while \texttt{PIPELINED} eliminates $99.95\%$ of Redo ($274.72\rightarrow0.15$~MB). At $S=1$ ($1{,}000$ rows), micro-initialization makes \texttt{M2} In-DB Gravity ($0.0130\text{ s}$) slower than raw scan ($0.0050\text{ s}$), before crossing over by $S=10$ and reaching an $18.93\times$ speedup at $S=1000$ ($89.65$~MB egress eliminated).
+    \item \textbf{Exact Parallel Crossover \& Mid-Scale CBO Spike (M5):} Serial \texttt{MERGE} grows super-linearly ($\hat{\beta}=1.025, R^2=0.9987$) from $0.0080\text{ s}$ ($S=1$) to $3.2645\text{ s}$ ($S=1000$), intersecting \texttt{PLSQL\_PARALLEL\_DOP\_4} ($3.1260\text{ s}$) at $N^* = 945,883$ rows and confirming a $1.62\times$ parallel speedup at $S=1500$ ($5.0745\text{ s}\rightarrow3.1275\text{ s}$, $p=0.0020$). Notably, at $S=300$ ($15{,}000$ accounts), concurrent buffer pinning under a transitional nested-loop plan elevates aggregate worker CPU to $10.305\text{ s}$ within $3.109\text{ s}$ wall time ($3.31$ active cores) before hash-join selection restores $2.89\text{ s}$ CPU at $S=500$.
+    \item \textbf{Governance, Skew \& Hard-Parse Sensitivity:} Under exact $5\%$ dirty injection at $S=1000$ ($50{,}000$ dirty rows), per-row \texttt{DBMS\_ERRLOG} + PII masking requires $19.15\text{ s}$ versus $9.32\text{ s}$ for monolithic abort-rerun, and scales proportionally at $15\%$ dirty rate ($1.81\text{ s}\rightarrow4.75\text{ s}$ at $S=100$), yet slashes peak PGA by $92.0\%$ ($99.48\rightarrow7.92$~MB) and Redo by $30.2\%$. Uniform versus Zipfian skew shifts \texttt{M1} latency by $<2.7\%$ ($0.6135\text{ s}$ vs.\ $0.5975\text{ s}$), whereas flushing \texttt{SHARED\_POOL} penalizes \texttt{M3} \texttt{JSON\_TABLE} compilation by $+84.2\%$ ($0.3915\text{ s}\rightarrow0.7210\text{ s}$) versus $+6.4\%$ for \texttt{M1}.
+    \item \textbf{3-Regime Break-Even Utilization ($U^*$):} In Fig.~\ref{fig:multiscale}(c), On-Premise TCO breaks even against list-price GCP License-Included above $U^* = 61.7\%$ monthly utilization (shifting to $82.9\%$ at $\delta=25\%$ and $100.0\%$ at $\delta=50\%$ committed-use discount) and against OCI License-Included at $U^* = 100.0\%$, whereas BYOL cloud regimes remain cheaper across low-to-moderate batch duty cycles ($U^* = 100.0\%$).
+\end{itemize}
 
-\bibliographystyle{elsarticle-num}
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/fig3_multiscale_pareto.pdf}
+\caption{Multi-scale and 3-regime FinOps evaluation across $1{,}000$ isolated runs: (a) 7-scale log--log latency trajectories ($S=1..1000$), (b) empirical \texttt{M5} parallel crossover at $N^* = 945,883$ rows verified through $S=1500$, and (c) monthly TCO break-even utilization ($U^*\%$) across On-Premise, GCP, and OCI regimes.}
+\label{fig:multiscale}
+\end{figure*}
+
+\input{tables/tab3_multiscale_3regime.tex}
+
+\section{Threats to Validity and Conclusion}
+Internal validity on single-host Windows is bounded by OS filesystem page caching beneath \texttt{FLUSH BUFFER\_CACHE} and coordinator-scoped \texttt{V\$MYSTAT} Redo visibility in \texttt{M5}; upcoming Linux/GCE deployments add kernel page-cache drops and Cloud Monitoring disk/network counters across $10^7$--$10^8$ rows. \textbf{PLSQL-FINOPS} provides enterprises with reproducible, cryptographically audited unit-cost equations and automated scale-gating thresholds via the open-source \texttt{PLSQL-FINOPS Advisor CLI}.
+
+\bibliographystyle{IEEEtran}
 \bibliography{references}
 \end{document}

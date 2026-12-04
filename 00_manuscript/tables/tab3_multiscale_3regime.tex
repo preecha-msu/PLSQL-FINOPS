@@ -1,0 +1,33 @@
+\begin{table*}[!t]
+\centering
+\caption{Multi-scale empirical latency ($N=10$ isolated cold-parity runs per cell across $S \in \{1, 10, 30, 100, 300, 500, 1000\}$, i.e., $10^3$ to $10^6$ fact rows) and 3-regime normalized FinOps unit costs at $S=1000$ ($\mathrm{USD}/10^6$ records; $0\%$ list-price baseline). Asterisks denote $p_{\mathrm{adj}} < 0.05$ (within-scale Holm--Bonferroni exact paired Wilcoxon test).}
+\label{tab:multiscale_results}
+\scriptsize
+\setlength{\tabcolsep}{3.3pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}llrrrrrrr|rrrr@{}}
+\toprule
+\textbf{Mod.} & \textbf{Configuration} & \textbf{S=1} & \textbf{S=10} & \textbf{S=30} & \textbf{S=100} & \textbf{S=300} & \textbf{S=500} & \textbf{S=1000} & \textbf{On-Prem} & \textbf{GCP-BYOL} & \textbf{GCP-Incl} & \textbf{OCI-Incl} \\
+\midrule
+M1 & \texttt{BASELINE\_ROW\_LOOP} & 0.0445 & 0.6225 & 1.8860 & 6.1210 & 18.2620 & 30.8170 & 62.2405 & 0.00223 & 0.00671 & 0.02455 & 0.01521 \\
+M1 & \texttt{PLSQL\_BULK\_500} & 0.0090* & 0.0585* & 0.1980* & 0.6140* & 1.8390* & 3.0925* & 6.1805* & 0.00022 & 0.00067 & 0.00244 & 0.00151 \\
+M1 & \texttt{PLSQL\_BULK\_5000} & 0.0100* & 0.0600* & 0.1960* & 0.5975* & 1.8015* & 2.9835* & 5.9680* & 0.00021 & 0.00064 & 0.00235 & 0.00146 \\
+M1 & \texttt{PLSQL\_BULK\_25000} & 0.0100* & 0.0660* & 0.1950* & 0.6180* & 1.8060* & 3.0775* & 6.2070* & 0.00022 & 0.00067 & 0.00245 & 0.00152 \\
+M1 & \texttt{PLSQL\_PIPELINED} & 0.0545 & 0.1390* & 0.3815* & 1.0390* & 2.9550* & 4.8435* & 9.6080* & 0.00035 & 0.00104 & 0.00379 & 0.00235 \\
+\midrule
+M2 & \texttt{BASELINE\_RAW\_EGRESS} & 0.0050 & 0.0370 & 0.1005 & 0.3210 & 0.9840 & 1.6500 & 3.3605 & 0.00012 & 0.00780 & 0.00877 & 0.00082 \\
+M2 & \texttt{PLSQL\_INDB\_GRAVITY} & 0.0130* & 0.0160* & 0.0195* & 0.0305* & 0.0615* & 0.0930* & 0.1775* & 0.00001 & 0.00002 & 0.00007 & 0.00004 \\
+\midrule
+M3 & \texttt{BASELINE\_CLOB\_STAGING} & 0.0635 & 0.2060 & 0.4720 & 1.3270 & 4.0315 & 7.5020 & 13.5760 & 0.00193 & 0.00585 & 0.02142 & 0.01327 \\
+M3 & \texttt{PLSQL\_EXT\_JSON\_TABLE} & 0.0485* & 0.0800* & 0.1600* & 0.3915* & 1.1100* & 1.8185* & 3.5930* & 0.00050 & 0.00155 & 0.00567 & 0.00351 \\
+\midrule
+M4 & \texttt{BASELINE\_ABORT\_RERUN} & 0.0180 & 0.0945 & 0.2780 & 0.8695 & 2.5950 & 4.5455 & 9.3180 & 0.00031 & 0.00100 & 0.00368 & 0.00228 \\
+M4 & \texttt{PLSQL\_ERRLOG\_REDACT} & 0.0225* & 0.1725* & 0.5910* & 1.8085* & 5.5130* & 9.6395* & 19.1495* & 0.00068 & 0.00206 & 0.00755 & 0.00468 \\
+\midrule
+M5 & \texttt{BASELINE\_SERIAL\_BATCH} & 0.0080 & 0.0300 & 0.0790 & 0.2735 & 0.8755 & 1.5335 & 3.2645 & 0.00012 & 0.00035 & 0.00129 & 0.00080 \\
+M5 & \texttt{PLSQL\_PARALLEL\_DOP\_4} & 3.1145* & 3.1185* & 3.1090* & 3.1035* & 3.1090* & 3.1205* & 3.1260 & 0.00019 & 0.00034 & 0.00123 & 0.00076 \\
+\midrule
+M5 & \texttt{SERIAL vs.\ DOP=4 (S=1500)} & \multicolumn{7}{c|}{ Crossover confirmation at $1.5\times 10^6$ rows: Serial $= 5.0745$~s vs.\ \texttt{DOP=4} $= 3.1275$~s ($1.62\times$ speedup, $p=0.0020*$; exact $N^* = 945,883$ rows)} & 0.00019 & 0.00022 & 0.00082 & 0.00051 \\
+\bottomrule
+\end{tabular}
+\end{table*}
