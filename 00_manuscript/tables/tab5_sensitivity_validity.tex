@@ -1,0 +1,22 @@
+\begin{table*}[!t]
+\centering
+\caption{Controlled sensitivity experiments ($S=100$ and $S=1000$, $N=10$ isolated runs per cell), 60\% CDB Instance Caging OLTP-headroom audit (\texttt{DEFAULT\_CDB\_PLAN}), and committed-use discount sensitivity.}
+\label{tab:sensitivity_validity}
+\scriptsize
+\setlength{\tabcolsep}{3.9pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}p{3.3cm}p{4.3cm}rrr p{5.3cm}@{}}
+\toprule
+\textbf{Sensitivity / Control Gate} & \textbf{Compared Regimes} & \textbf{Uncapped / Ref.} & \textbf{Perturbed} & \textbf{Relative $\Delta$} & \textbf{Empirical Interpretation \& FinOps Implication} \\
+\midrule
+Key Distribution Skew (\texttt{M1}) & Zipfian ($s=2.8$) vs.\ Uniform ($S=100$) & $0.5975$~s & $0.6135$~s & $+2.68\%$ & Array \texttt{FORALL} append path is skew-invariant ($<3\%$ drift). \\
+Dirty Record Rate (\texttt{M4}) & $5\%$ ($5{,}000$ bad) vs.\ $15\%$ ($15{,}000$ bad) & $1.8085$~s & $4.7460$~s & $+162.4\%$ & Quarantine scales linearly with bad rows; peak PGA stays flat ($7.86$~MB). \\
+Hard-Parse Flush (\texttt{M1}) & \texttt{BUFFER\_CACHE} vs.\ +\texttt{SHARED\_POOL} & $0.5975$~s & $0.6355$~s & $+6.36\%$ & Static PL/SQL package cursors incur negligible re-parse overhead. \\
+Hard-Parse Flush (\texttt{M3}) & \texttt{BUFFER\_CACHE} vs.\ +\texttt{SHARED\_POOL} & $0.3915$~s & $0.7210$~s & $+84.2\%$ & \texttt{JSON\_TABLE} + External metadata compilation requires cursor pinning. \\
+60\% CPU Cage (\texttt{M1}, $S=1000$) & Uncapped vs.\ 60\% CDB Cage (Wall / CPU) & $5.9680$~s & $5.9645$~s & $-0.06\%$ & Preserves $40\%$ OLTP CPU headroom with zero serial ELT degradation. \\
+60\% CPU Cage (\texttt{M5 DOP=4}) & Uncapped vs.\ 60\% CDB Cage (CPU Time) & $5.565$~s & $6.305$~s & $+13.3\%$ & Wall time unchanged ($3.125$~s); $+13.3\%$ CPU quantum-accounting cost. \\
+Parallel Saturation (\texttt{M5 DOP=8}) & \texttt{DOP=4} vs.\ \texttt{DOP=8} under 60\% Cage & $3.1250$~s & $3.2015$~s & $+2.45\%$ & \texttt{DOP=8} inflates CPU to $9.345$~s ($+48.2\%$) without wall-time gain. \\
+GCP Discount $\delta=25\%$ / $50\%$ & List ($\delta=0\%$) vs.\ 1-Yr / 3-Yr CUD ($S=1000$) & $\$0.00235$ & $\$0.00118$ & $-50.0\%$ & Shifts $U^*$ from $61.7\%$ ($0\%$) to $82.9\%$ ($25\%$) and Cloud-Dominant ($50\%$). \\
+\bottomrule
+\end{tabular}
+\end{table*}

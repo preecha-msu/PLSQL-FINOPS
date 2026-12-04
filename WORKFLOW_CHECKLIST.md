@@ -1,11 +1,11 @@
-# PLSQL-FINOPS Master Research Workflow Checklist
+# PLSQL-FINOPS Master Research Workflow Checklist (100% Complete On-Premise Baseline & Multi-Scale)
 - **Locked Target Journal:** *IEEE Transactions on Cloud Computing* (`IEEEtran` compsoc, Scopus Q1 / WoS SCIE Q1)
-- **Empirical Execution Standard:** Zero Estimation / 100% Real Execution (`1,260` isolated SQL*Plus sessions on Oracle 18c EE `18.3.0.0.0`)
+- **Empirical Standard:** Zero Estimation / 100% Real Execution (`1,300` Isolated SQL*Plus Sessions on Oracle 18c EE `18.3.0.0.0`)
 
 - [x] **Phase 0:** 2D Taxonomy Synthesis (M1–M5), Architecture Figure 1, `.gitattributes` LF lock, Locked Venue (*IEEE TCC*)
-- [x] **Phase 1:** 7-Tier Standard Scale Generator `S = {1, 10, 30, 100, 300, 500, 1000}` (`1K`–`1M` rows) + `S = 1500` (`1.5M` rows) + Uniform/Zipfian & 5%/15% Dirty Injection
-- [x] **Phase 2:** Fresh OS Session Isolation (PGA High-Water-Mark fix), Microsecond `LOCALTIMESTAMP`, Strict `TASK$_%` Worker CPU Aggregation, `FLUSH SHARED_POOL` Hard-Parse Gate
-- [x] **Phase 3:** 260-Run Cold/Warm Baseline + 1,000-Run Multi-Scale & Sensitivity Campaign (`1,260` Total Verified Runs; Exact M5 Crossover `N* = 945,883` rows)
-- [x] **Phase 4:** 3-Regime FinOps Model (On-Premise, GCP, OCI-Native 10TB Free Egress), Discount Sensitivity (0%/25%/50%), Break-Even `U*%` (`61.7%` GCP-Incl), Upgraded `Advisor CLI`
-- [x] **Phase 5:** Complete *IEEE Transactions on Cloud Computing* Manuscript (`main.tex`), Overwritten `PLSQL-FINOPS-Overleaf-Q1.zip` & `PLSQL-FINOPS-Workspace.zip`, Cryptographic `SHA256-Manifest.txt`, Synced to GitHub
-- [ ] **Post-Grant Cloud Extension (Months 4–9):** Live GCE `n2-standard-8` + GCS multi-100GB hardware calibration using grant cloud credits
+- [x] **Phase 1:** 7-Tier Scale Generator `S = {1, 10, 30, 100, 300, 500, 1000}` + `S = 1500` + Uniform/Zipfian & 5%/15% Dirty Injection
+- [x] **Phase 2:** Fresh OS Session Isolation, Microsecond `LOCALTIMESTAMP`, Strict `TASK$_%` Worker CPU, `FLUSH SHARED_POOL` & `60% CDB Instance Caging` (`DEFAULT_CDB_PLAN`, 7/12 CPUs)
+- [x] **Phase 3:** `1,300` Verified Real Runs (`260` Cold/Warm + `1,040` Multi-Scale/Sensitivity/Caging; Exact M5 Crossover `N* = 945,883` rows) + GCP Terraform IaC Ready
+- [x] **Phase 4:** 3-Regime FinOps Model (On-Premise, GCP, OCI-Native), Discount Sensitivity (0%/25%/50%), Break-Even `U*%` (`61.7%` / `82.9%` / Cloud-Dominant), `Advisor CLI v3.0`
+- [x] **Phase 5:** Full-Length *IEEE TCC* Manuscript (`Tables 1–5`, `Figures 1–3`), Complete Thai Grant Proposal (`150,000 THB`), Overwritten `.zip` Packages & `SHA256-Manifest.txt`
+- [ ] **Post-Grant Cloud Execution (Months 4–6):** Live Google Cloud `n2-standard-8` + `GCS` 10–100 GB Calibration via `terraform apply`

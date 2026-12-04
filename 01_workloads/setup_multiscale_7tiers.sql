@@ -252,6 +252,7 @@ CREATE OR REPLACE PROCEDURE sp_seed_scale_data(
     v_file       UTL_FILE.FILE_TYPE;
     v_buf        VARCHAR2(32000) := '';
     v_line       VARCHAR2(400);
+    v_eol         CONSTANT VARCHAR2(4) := CASE WHEN UPPER(DBMS_UTILITY.PORT_STRING) LIKE '%WIN%' THEN CHR(13)||CHR(10) ELSE CHR(10) END;
 BEGIN
     IF p_scale_factor <= 0 OR p_base_unit_rows <= 0 THEN
         RAISE_APPLICATION_ERROR(-20010, 'Scale factor and base unit rows must be > 0');
@@ -350,7 +351,7 @@ BEGIN
                   ',"acct_id":' || (MOD(i * 37, v_accounts) + 1) ||
                   ',"device":{"os":"' || CASE WHEN MOD(i, 2) = 0 THEN 'Android' ELSE 'iOS' END || '"}' ||
                   ',"metrics":{"latency_ms":' || (15 + MOD(i * 13, 600)) || '}' ||
-                  ',"items":[{"sku":"SKU-' || LPAD(MOD(i, 200), 4, '0') || '","qty":' || (MOD(i, 4) + 1) || ',"unit_price":125.50}]}' || CHR(13) || CHR(10);
+                  ',"items":[{"sku":"SKU-' || LPAD(MOD(i, 200), 4, '0') || '","qty":' || (MOD(i, 4) + 1) || ',"unit_price":125.50}]}' || v_eol;
         IF LENGTHB(v_buf) + LENGTHB(v_line) > 30000 THEN
             UTL_FILE.PUT_RAW(v_file, UTL_RAW.CAST_TO_RAW(v_buf), TRUE);
             v_buf := v_line;

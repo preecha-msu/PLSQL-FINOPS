@@ -13,4 +13,10 @@
 __pycache__/
 .venv/
 !06_experiments_results/raw_logs/*.log
-
+# Terraform Provider Binaries (>100 MB) & State Files
+**/.terraform/
+**/.terraform.lock.hcl
+**/*.tfstate
+**/*.tfstate.*
+**/*.tfvars
+crash.log
