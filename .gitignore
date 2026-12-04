@@ -12,3 +12,5 @@
 .env
 __pycache__/
 .venv/
+!06_experiments_results/raw_logs/*.log
+
