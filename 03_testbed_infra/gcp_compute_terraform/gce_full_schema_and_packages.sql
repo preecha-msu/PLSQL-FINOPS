@@ -3,52 +3,228 @@ SET SCAN OFF
 SET VERIFY OFF
 WHENEVER SQLERROR EXIT SQL.SQLCODE
 
--- Core Benchmark Schema for GCE 8-vCPU Parity Execution
-CREATE TABLE finops_master_accounts (
-    acct_id      NUMBER PRIMARY KEY,
-    region_code  VARCHAR2(16) NOT NULL,
-    risk_tier    VARCHAR2(16) NOT NULL,
-    credit_limit NUMBER(14,2) NOT NULL,
-    active_flag  CHAR(1)      NOT NULL
-);
-
-CREATE TABLE finops_fact_src (
-    tx_id         NUMBER PRIMARY KEY,
-    acct_id       NUMBER       NOT NULL,
-    tx_type       VARCHAR2(16) NOT NULL,
-    amount        NUMBER(14,2) NOT NULL,
-    fee_rate      NUMBER(8,4)  NOT NULL,
-    channel       VARCHAR2(16) NOT NULL,
-    anomaly_score NUMBER(8,4)  NOT NULL,
-    tx_ts         TIMESTAMP    NOT NULL
-);
-CREATE INDEX idx_fact_src_acct ON finops_fact_src(acct_id);
-
-CREATE TABLE finops_fact_target_m1 (
-    tx_id       NUMBER,
-    acct_id     NUMBER,
-    net_amount  NUMBER(14,2),
-    risk_bucket VARCHAR2(16),
-    tx_ts       TIMESTAMP
-);
-
-CREATE OR REPLACE TYPE t_m1_out_row AS OBJECT (
-    tx_id       NUMBER,
-    acct_id     NUMBER,
-    net_amount  NUMBER(14,2),
-    risk_bucket VARCHAR2(16),
-    tx_ts       TIMESTAMP
-);
-/
-CREATE OR REPLACE TYPE t_m1_out_tab AS TABLE OF t_m1_out_row;
+-- 1) Clean Reset of Partial Objects in GCE ORCLPDB1 (Safe for External & Heap Tables)
+BEGIN
+    FOR r IN (SELECT view_name FROM user_views) LOOP
+        EXECUTE IMMEDIATE 'DROP VIEW "' || r.view_name || '"';
+    END LOOP;
+    FOR r IN (SELECT table_name FROM user_external_tables) LOOP
+        EXECUTE IMMEDIATE 'DROP TABLE "' || r.table_name || '"';
+    END LOOP;
+    FOR r IN (SELECT table_name FROM user_tables WHERE table_name NOT IN (SELECT table_name FROM user_external_tables)) LOOP
+        BEGIN
+            EXECUTE IMMEDIATE 'DROP TABLE "' || r.table_name || '" CASCADE CONSTRAINTS PURGE';
+        EXCEPTION WHEN OTHERS THEN NULL;
+        END;
+    END LOOP;
+    FOR r IN (SELECT type_name FROM user_types WHERE typecode = 'COLLECTION') LOOP
+        BEGIN EXECUTE IMMEDIATE 'DROP TYPE "' || r.type_name || '" FORCE'; EXCEPTION WHEN OTHERS THEN NULL; END;
+    END LOOP;
+    FOR r IN (SELECT type_name FROM user_types WHERE typecode = 'OBJECT') LOOP
+        BEGIN EXECUTE IMMEDIATE 'DROP TYPE "' || r.type_name || '" FORCE'; EXCEPTION WHEN OTHERS THEN NULL; END;
+    END LOOP;
+END;
 /
 
-CREATE TABLE finops_m2_summary (
-    region_code  VARCHAR2(16),
-    tx_channel   VARCHAR2(16),
-    flagged_cnt  NUMBER,
-    flagged_sum  NUMBER(16,2)
+-- 2) Exact SQL Types from itmsu
+CREATE OR REPLACE TYPE t_m1_fact_obj AS OBJECT (
+    tx_id        NUMBER,
+    acct_id      NUMBER,
+    net_amount   NUMBER(14,2),
+    risk_band    VARCHAR2(12),
+    processed_ts TIMESTAMP
 );
+/
+SHOW ERRORS;
+
+CREATE OR REPLACE TYPE t_m1_fact_tab AS TABLE OF t_m1_fact_obj;
+/
+SHOW ERRORS;
+
+-- 3) Exact Relational Tables from itmsu
+CREATE TABLE "FINOPS_ACTIVE_CONTEXT" 
+   (	"ID" NUMBER(1,0), 
+	"CAMPAIGN_TAG" VARCHAR2(32) NOT NULL ENABLE, 
+	"SCALE_FACTOR" NUMBER(10,0) NOT NULL ENABLE, 
+	"SKEW_MODE" VARCHAR2(16) NOT NULL ENABLE, 
+	"DIRTY_RATE" NUMBER(6,4) NOT NULL ENABLE, 
+	"FLUSH_SHARED_POOL" CHAR(1) DEFAULT 'N' NOT NULL ENABLE, 
+	"TARGET_TABLE" VARCHAR2(30) DEFAULT 'V3' NOT NULL ENABLE, 
+	 CHECK (id = 1) ENABLE, 
+	 CHECK (flush_shared_pool IN ('Y', 'N')) ENABLE, 
+	 CHECK (target_table IN ('V2', 'V3')) ENABLE, 
+	 PRIMARY KEY ("ID")
+  USING INDEX  ENABLE
+   ) ;
+
+CREATE TABLE "FINOPS_DIRTY_SRC" 
+   (	"REC_ID" NUMBER, 
+	"ACCT_ID" NUMBER, 
+	"AMOUNT" NUMBER(14,2), 
+	"NATIONAL_ID" VARCHAR2(20), 
+	"EMAIL" VARCHAR2(80), 
+	"CARD_PAN" VARCHAR2(24)
+   ) ;
+
+CREATE TABLE "FINOPS_FACT_CLEAN_M4" 
+   (	"REC_ID" NUMBER, 
+	"ACCT_ID" NUMBER NOT NULL ENABLE, 
+	"AMOUNT" NUMBER(14,2), 
+	"NATIONAL_ID" VARCHAR2(20) NOT NULL ENABLE, 
+	"EMAIL" VARCHAR2(80), 
+	"CARD_PAN" VARCHAR2(24), 
+	 CONSTRAINT "CHK_M4_POS_AMT" CHECK (amount > 0) ENABLE, 
+	 PRIMARY KEY ("REC_ID")
+  USING INDEX  ENABLE
+   ) ;
+
+CREATE TABLE "FINOPS_FACT_SRC" 
+   (	"TX_ID" NUMBER, 
+	"ACCT_ID" NUMBER NOT NULL ENABLE, 
+	"TX_TYPE" VARCHAR2(16) NOT NULL ENABLE, 
+	"AMOUNT" NUMBER(14,2) NOT NULL ENABLE, 
+	"FEE_RATE" NUMBER(6,4) NOT NULL ENABLE, 
+	"CHANNEL" VARCHAR2(16) NOT NULL ENABLE, 
+	"ANOMALY_SCORE" NUMBER(6,4) NOT NULL ENABLE, 
+	"TX_TS" TIMESTAMP (6) NOT NULL ENABLE, 
+	 PRIMARY KEY ("TX_ID")
+  USING INDEX  ENABLE
+   ) ;
+
+CREATE TABLE "FINOPS_FACT_TARGET_M1" 
+   (	"TX_ID" NUMBER, 
+	"ACCT_ID" NUMBER, 
+	"NET_AMOUNT" NUMBER(14,2), 
+	"RISK_BAND" VARCHAR2(12), 
+	"PROCESSED_TS" TIMESTAMP (6)
+   ) ;
+
+CREATE TABLE "FINOPS_JSON_CLOB_STG" 
+   (	"DOC_ID" NUMBER, 
+	"JSON_DOC" CLOB, 
+	 CHECK (json_doc IS JSON) ENABLE
+   ) ;
+
+CREATE TABLE "FINOPS_LEDGER_M5" 
+   (	"ACCT_ID" NUMBER, 
+	"REGION_CODE" VARCHAR2(16), 
+	"TX_COUNT" NUMBER, 
+	"ROLLING_EXPOSURE" NUMBER(18,2), 
+	"UTIL_RATIO" NUMBER(10,4), 
+	"UPDATED_TAG" VARCHAR2(24), 
+	 PRIMARY KEY ("ACCT_ID")
+  USING INDEX  ENABLE
+   ) ;
+
+CREATE TABLE "FINOPS_M2_SUMMARY" 
+   (	"REGION_CODE" VARCHAR2(16), 
+	"RISK_TIER" VARCHAR2(16), 
+	"FLAGGED_CNT" NUMBER, 
+	"FLAGGED_VOLUME" NUMBER(18,2)
+   ) ;
+
+CREATE TABLE "FINOPS_M3_SUMMARY" 
+   (	"REGION_CODE" VARCHAR2(16), 
+	"OS_FAMILY" VARCHAR2(16), 
+	"ORDER_LINES" NUMBER, 
+	"GROSS_SALES" NUMBER(18,2)
+   ) ;
+
+CREATE TABLE "FINOPS_MASTER_ACCOUNTS" 
+   (	"ACCT_ID" NUMBER, 
+	"REGION_CODE" VARCHAR2(16) NOT NULL ENABLE, 
+	"RISK_TIER" VARCHAR2(16) NOT NULL ENABLE, 
+	"CREDIT_LIMIT" NUMBER(14,2) NOT NULL ENABLE, 
+	"ACTIVE_FLAG" CHAR(1) DEFAULT 'Y', 
+	 PRIMARY KEY ("ACCT_ID")
+  USING INDEX  ENABLE
+   ) ;
+
+CREATE TABLE "PLSQL_FINOPS_MULTISCALE_V3" 
+   (	"RUN_ID" NUMBER GENERATED ALWAYS AS IDENTITY MINVALUE 1 MAXVALUE 9999999999999999999999999999 INCREMENT BY 1 START WITH 1 CACHE 20 NOORDER  NOCYCLE  NOKEEP  NOSCALE  NOT NULL ENABLE, 
+	"CAMPAIGN_TAG" VARCHAR2(32) NOT NULL ENABLE, 
+	"SCALE_FACTOR" NUMBER(10,0) NOT NULL ENABLE, 
+	"SKEW_MODE" VARCHAR2(16) NOT NULL ENABLE, 
+	"DIRTY_RATE" NUMBER(6,4) NOT NULL ENABLE, 
+	"MODULE_CODE" VARCHAR2(10) NOT NULL ENABLE, 
+	"VARIANT_NAME" VARCHAR2(40) NOT NULL ENABLE, 
+	"CACHE_MODE" VARCHAR2(10) NOT NULL ENABLE, 
+	"REP_NO" NUMBER(4,0) NOT NULL ENABLE, 
+	"ROWS_PROCESSED" NUMBER(15,0) NOT NULL ENABLE, 
+	"ELAPSED_SEC" NUMBER(15,6) NOT NULL ENABLE, 
+	"CPU_COORD_SEC" NUMBER(15,6) NOT NULL ENABLE, 
+	"CPU_WORKERS_SEC" NUMBER(15,6) DEFAULT 0 NOT NULL ENABLE, 
+	"CPU_TOTAL_SEC" NUMBER(15,6) NOT NULL ENABLE, 
+	"PGA_START_MB" NUMBER(12,4) NOT NULL ENABLE, 
+	"PGA_PEAK_MB" NUMBER(12,4) NOT NULL ENABLE, 
+	"PGA_DELTA_MB" NUMBER(12,4) NOT NULL ENABLE, 
+	"LOGICAL_GETS" NUMBER(18,0) NOT NULL ENABLE, 
+	"PHYSICAL_READS" NUMBER(18,0) NOT NULL ENABLE, 
+	"REDO_MB" NUMBER(14,4) NOT NULL ENABLE, 
+	"EGRESS_MB" NUMBER(14,4) DEFAULT 0 NOT NULL ENABLE, 
+	"CAPTURED_UTC" TIMESTAMP (6) DEFAULT SYS_EXTRACT_UTC(SYSTIMESTAMP) NOT NULL ENABLE, 
+	 CHECK (scale_factor > 0) ENABLE, 
+	 CHECK (dirty_rate >= 0 AND dirty_rate <= 0.5) ENABLE, 
+	 CHECK (rows_processed > 0) ENABLE, 
+	 CHECK (elapsed_sec > 0) ENABLE, 
+	 CHECK (cpu_coord_sec >= 0) ENABLE, 
+	 CHECK (cpu_workers_sec >= 0) ENABLE, 
+	 CHECK (cpu_total_sec >= 0) ENABLE, 
+	 PRIMARY KEY ("RUN_ID")
+  USING INDEX  ENABLE
+   ) ;
+
+CREATE TABLE "PLSQL_FINOPS_TELEMETRY_LOG" 
+   (	"RUN_ID" NUMBER GENERATED ALWAYS AS IDENTITY MINVALUE 1 MAXVALUE 9999999999999999999999999999 INCREMENT BY 1 START WITH 1 CACHE 20 NOORDER  NOCYCLE  NOKEEP  NOSCALE  NOT NULL ENABLE, 
+	"ENV_LABEL" VARCHAR2(24) DEFAULT 'ON_PREM_OR_GCE', 
+	"MODULE_CODE" VARCHAR2(12) NOT NULL ENABLE, 
+	"VARIANT_NAME" VARCHAR2(36) NOT NULL ENABLE, 
+	"SKEW_MODE" VARCHAR2(16) DEFAULT 'ZIPFIAN', 
+	"CACHE_MODE" VARCHAR2(10) NOT NULL ENABLE, 
+	"REPETITION_NO" NUMBER DEFAULT 1, 
+	"ROWS_PROCESSED" NUMBER DEFAULT 0, 
+	"ELAPSED_SEC" NUMBER(12,4) NOT NULL ENABLE, 
+	"CPU_SEC" NUMBER(12,4) NOT NULL ENABLE, 
+	"PGA_DELTA_MB" NUMBER(12,3) NOT NULL ENABLE, 
+	"PGA_PEAK_MB" NUMBER(12,3) NOT NULL ENABLE, 
+	"LOGICAL_GETS" NUMBER NOT NULL ENABLE, 
+	"PHYSICAL_READS" NUMBER NOT NULL ENABLE, 
+	"REDO_SIZE_MB" NUMBER(12,3) NOT NULL ENABLE, 
+	"EGRESS_BYTES_EST" NUMBER DEFAULT 0, 
+	"NOTES" VARCHAR2(200), 
+	"CAPTURED_AT" TIMESTAMP (6) DEFAULT SYSTIMESTAMP, 
+	 PRIMARY KEY ("RUN_ID")
+  USING INDEX  ENABLE
+   ) ;
+
+CREATE TABLE "PLSQL_FINOPS_TELEMETRY_V2" 
+   (	"RUN_ID" NUMBER GENERATED ALWAYS AS IDENTITY MINVALUE 1 MAXVALUE 9999999999999999999999999999 INCREMENT BY 1 START WITH 1 CACHE 20 NOORDER  NOCYCLE  NOKEEP  NOSCALE  NOT NULL ENABLE, 
+	"CAMPAIGN_TAG" VARCHAR2(32) NOT NULL ENABLE, 
+	"MODULE_CODE" VARCHAR2(10) NOT NULL ENABLE, 
+	"VARIANT_NAME" VARCHAR2(40) NOT NULL ENABLE, 
+	"CACHE_MODE" VARCHAR2(10) NOT NULL ENABLE, 
+	"REP_NO" NUMBER(4,0) NOT NULL ENABLE, 
+	"ROWS_PROCESSED" NUMBER(15,0) NOT NULL ENABLE, 
+	"ELAPSED_SEC" NUMBER(15,6) NOT NULL ENABLE, 
+	"CPU_COORD_SEC" NUMBER(15,6) NOT NULL ENABLE, 
+	"CPU_WORKERS_SEC" NUMBER(15,6) DEFAULT 0 NOT NULL ENABLE, 
+	"CPU_TOTAL_SEC" NUMBER(15,6) NOT NULL ENABLE, 
+	"PGA_START_MB" NUMBER(12,4) NOT NULL ENABLE, 
+	"PGA_PEAK_MB" NUMBER(12,4) NOT NULL ENABLE, 
+	"PGA_DELTA_MB" NUMBER(12,4) NOT NULL ENABLE, 
+	"LOGICAL_GETS" NUMBER(18,0) NOT NULL ENABLE, 
+	"PHYSICAL_READS" NUMBER(18,0) NOT NULL ENABLE, 
+	"REDO_MB" NUMBER(14,4) NOT NULL ENABLE, 
+	"EGRESS_MB" NUMBER(14,4) DEFAULT 0 NOT NULL ENABLE, 
+	"CAPTURED_UTC" TIMESTAMP (6) DEFAULT SYS_EXTRACT_UTC(SYSTIMESTAMP) NOT NULL ENABLE, 
+	 CHECK (rows_processed > 0) ENABLE, 
+	 CHECK (elapsed_sec > 0) ENABLE, 
+	 CHECK (cpu_coord_sec >= 0) ENABLE, 
+	 CHECK (cpu_workers_sec >= 0) ENABLE, 
+	 CHECK (cpu_total_sec >= 0) ENABLE, 
+	 PRIMARY KEY ("RUN_ID")
+  USING INDEX  ENABLE
+   ) ;
 
 CREATE TABLE finops_ext_json_lake (
     json_line VARCHAR2(4000)
@@ -64,113 +240,262 @@ ORGANIZATION EXTERNAL (
     LOCATION ('nested_events_lake.jsonl')
 ) REJECT LIMIT UNLIMITED;
 
-CREATE TABLE finops_json_clob_stg (
-    doc_id   NUMBER,
-    json_doc CLOB
-);
-
-CREATE TABLE finops_m3_summary (
-    region_code VARCHAR2(16),
-    os_family   VARCHAR2(16),
-    order_lines NUMBER,
-    gross_sales NUMBER(16,2)
-);
-
-CREATE TABLE finops_dirty_src (
-    rec_id      NUMBER,
-    acct_id     NUMBER,
-    amount      NUMBER(14,2),
-    national_id VARCHAR2(20),
-    email       VARCHAR2(80),
-    card_pan    VARCHAR2(24)
-);
-
-CREATE TABLE finops_fact_clean_m4 (
-    rec_id         NUMBER PRIMARY KEY,
-    acct_id        NUMBER       NOT NULL,
-    amount         NUMBER(14,2) NOT NULL CHECK (amount > 0),
-    masked_nat_id  VARCHAR2(20) NOT NULL,
-    masked_email   VARCHAR2(80) NOT NULL,
-    masked_pan     VARCHAR2(24) NOT NULL
-);
+CREATE INDEX idx_fact_src_acct ON finops_fact_src(acct_id);
 
 BEGIN
     DBMS_ERRLOG.CREATE_ERROR_LOG(dml_table_name => 'FINOPS_FACT_CLEAN_M4');
 END;
 /
 
-CREATE TABLE finops_ledger_m5 (
-    acct_id          NUMBER PRIMARY KEY,
-    region_code      VARCHAR2(16),
-    tx_count         NUMBER,
-    rolling_exposure NUMBER(16,2),
-    util_ratio       NUMBER(10,4),
-    updated_tag      VARCHAR2(20)
-);
-
-SET DEFINE OFF
-SET SCAN OFF
-SET VERIFY OFF
-SET LINESIZE 200
-SET PAGESIZE 200
-WHENEVER SQLERROR EXIT SQL.SQLCODE
-
-BEGIN
-    EXECUTE IMMEDIATE 'DROP TABLE plsql_finops_multiscale_v3 PURGE';
-EXCEPTION
-    WHEN OTHERS THEN
-        IF SQLCODE != -942 THEN RAISE; END IF;
-END;
-/
-
-CREATE TABLE plsql_finops_multiscale_v3 (
-    run_id              NUMBER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    campaign_tag        VARCHAR2(32)  NOT NULL,
-    scale_factor        NUMBER(10)    NOT NULL CHECK (scale_factor > 0),
-    skew_mode           VARCHAR2(16)  NOT NULL,
-    dirty_rate          NUMBER(6,4)   NOT NULL CHECK (dirty_rate >= 0 AND dirty_rate <= 0.5),
-    module_code         VARCHAR2(10)  NOT NULL,
-    variant_name        VARCHAR2(40)  NOT NULL,
-    cache_mode          VARCHAR2(10)  NOT NULL,
-    rep_no              NUMBER(4)     NOT NULL,
-    rows_processed      NUMBER(15)    NOT NULL CHECK (rows_processed > 0),
-    elapsed_sec         NUMBER(15,6)  NOT NULL CHECK (elapsed_sec > 0),
-    cpu_coord_sec       NUMBER(15,6)  NOT NULL CHECK (cpu_coord_sec >= 0),
-    cpu_workers_sec     NUMBER(15,6)  DEFAULT 0 NOT NULL CHECK (cpu_workers_sec >= 0),
-    cpu_total_sec       NUMBER(15,6)  NOT NULL CHECK (cpu_total_sec >= 0),
-    pga_start_mb        NUMBER(12,4)  NOT NULL,
-    pga_peak_mb         NUMBER(12,4)  NOT NULL,
-    pga_delta_mb        NUMBER(12,4)  NOT NULL,
-    logical_gets        NUMBER(18)    NOT NULL,
-    physical_reads      NUMBER(18)    NOT NULL,
-    redo_mb             NUMBER(14,4)  NOT NULL,
-    egress_mb           NUMBER(14,4)  DEFAULT 0 NOT NULL,
-    captured_utc        TIMESTAMP     DEFAULT SYS_EXTRACT_UTC(SYSTIMESTAMP) NOT NULL
-);
-
--- Context configuration table (1 row) so each fresh isolated SQL*Plus session inherits active scale metadata automatically!
-BEGIN
-    EXECUTE IMMEDIATE 'DROP TABLE finops_active_context PURGE';
-EXCEPTION
-    WHEN OTHERS THEN
-        IF SQLCODE != -942 THEN RAISE; END IF;
-END;
-/
-
-CREATE TABLE finops_active_context (
-    id                  NUMBER(1) PRIMARY KEY CHECK (id = 1),
-    campaign_tag        VARCHAR2(32) NOT NULL,
-    scale_factor        NUMBER(10)   NOT NULL,
-    skew_mode           VARCHAR2(16) NOT NULL,
-    dirty_rate          NUMBER(6,4)  NOT NULL,
-    flush_shared_pool   CHAR(1)      DEFAULT 'N' NOT NULL CHECK (flush_shared_pool IN ('Y', 'N')),
-    target_table        VARCHAR2(30) DEFAULT 'V3' NOT NULL CHECK (target_table IN ('V2', 'V3'))
-);
-
-INSERT INTO finops_active_context VALUES (1, 'MULTISCALE_7TIER', 1, 'ZIPFIAN', 0.05, 'N', 'V3');
+INSERT INTO finops_active_context VALUES (1, 'GCP_LIVE_7TIER', 1, 'ZIPFIAN', 0.05, 'N', 'V3');
 COMMIT;
 
--- Upgrade PKG_FINOPS_TELEMETRY to read finops_active_context seamlessly across fresh OS sessions
+-- 4) Exact Views from itmsu
+CREATE OR REPLACE VIEW "VW_FINOPS_M4_REDACTED" AS
+SELECT rec_id,
+       acct_id,
+       amount,
+       'XXXXXXXXX' || SUBSTR(national_id, -4) AS national_id_masked,
+       REGEXP_REPLACE(email, '(^.).*(@.*$)', '\1***\2') AS email_masked,
+       'XXXX-XXXX-XXXX-' || SUBSTR(card_pan, -4) AS card_pan_masked
+  FROM finops_fact_clean_m4
+/
+
+-- 5) Exact Procedures (OS-Aware JSONL Newline)
+CREATE OR REPLACE PROCEDURE sp_seed_pilot_data(
+    p_rows       IN NUMBER   DEFAULT 200000,
+    p_skew_mode  IN VARCHAR2 DEFAULT 'ZIPFIAN',
+    p_dirty_rate IN NUMBER   DEFAULT 0.05
+) IS
+    v_accounts CONSTANT NUMBER := 10000;
+    v_json_cnt CONSTANT NUMBER := GREATEST(TRUNC(p_rows / 4), 10000);
+    v_file     UTL_FILE.FILE_TYPE;
+BEGIN
+    DBMS_RANDOM.SEED(42);
+    EXECUTE IMMEDIATE 'TRUNCATE TABLE finops_master_accounts';
+    EXECUTE IMMEDIATE 'TRUNCATE TABLE finops_fact_src';
+    EXECUTE IMMEDIATE 'TRUNCATE TABLE finops_dirty_src';
+    EXECUTE IMMEDIATE 'TRUNCATE TABLE finops_ledger_m5';
+
+    INSERT /*+ APPEND */ INTO finops_master_accounts (acct_id, region_code, risk_tier, credit_limit, active_flag)
+    SELECT LEVEL,
+           DECODE(MOD(LEVEL, 5), 0, 'TH-BKK', 1, 'TH-KKN', 2, 'SG-SIN', 3, 'US-CENTRAL1', 'ASIA-SE1'),
+           DECODE(MOD(LEVEL, 4), 0, 'INSTITUTIONAL', 1, 'PLATINUM', 2, 'GOLD', 'STANDARD'),
+           ROUND(20000 + MOD(LEVEL * 7919, 980000), 2),
+           'Y'
+      FROM dual CONNECT BY LEVEL <= v_accounts;
+    COMMIT;
+
+    -- Populate Fact Source (Power-law / Zipfian hot-key skew vs Uniform)
+    INSERT /*+ APPEND */ INTO finops_fact_src (tx_id, acct_id, tx_type, amount, fee_rate, channel, anomaly_score, tx_ts)
+    SELECT rid,
+           CASE WHEN UPPER(p_skew_mode) = 'ZIPFIAN'
+                THEN GREATEST(1, LEAST(v_accounts, TRUNC(POWER(DBMS_RANDOM.VALUE(0, 1), 2.8) * v_accounts) + 1))
+                ELSE TRUNC(DBMS_RANDOM.VALUE(1, v_accounts + 0.9999))
+           END,
+           DECODE(MOD(rid, 4), 0, 'TRANSFER', 1, 'PAYMENT', 2, 'SETTLEMENT', 'FX_SWAP'),
+           ROUND(DBMS_RANDOM.VALUE(25, 50000), 2),
+           0.0125,
+           DECODE(MOD(rid, 4), 0, 'MOBILE', 1, 'API_GW', 2, 'BRANCH', 'POS_QR'),
+           CASE WHEN MOD(rid, 100) = 0 THEN ROUND(DBMS_RANDOM.VALUE(0.9200, 0.9999), 4)
+                ELSE ROUND(DBMS_RANDOM.VALUE(0.0010, 0.8500), 4)
+           END,
+           TIMESTAMP '2026-12-01 00:00:00' + NUMTODSINTERVAL(MOD(rid, 86400), 'SECOND')
+      FROM (
+          SELECT (a.n - 1) * 1000 + b.n AS rid
+            FROM (SELECT LEVEL AS n FROM dual CONNECT BY LEVEL <= CEIL(p_rows / 1000)) a
+           CROSS JOIN (SELECT LEVEL AS n FROM dual CONNECT BY LEVEL <= 1000) b
+           WHERE (a.n - 1) * 1000 + b.n <= p_rows
+      );
+    COMMIT;
+
+    -- Populate Dirty + PII Stream (Dirty records placed in final 15% window to trigger realistic late batch failure)
+    INSERT /*+ APPEND */ INTO finops_dirty_src (rec_id, acct_id, amount, national_id, email, card_pan)
+    SELECT tx_id,
+           acct_id,
+           CASE WHEN tx_id > p_rows * 0.85 AND MOD(tx_id, TRUNC(1 / GREATEST(p_dirty_rate, 0.01))) = 0
+                THEN -ABS(amount)
+                ELSE amount
+           END,
+           CASE WHEN tx_id > p_rows * 0.90 AND MOD(tx_id, 29) = 0
+                THEN NULL
+                ELSE '14401' || LPAD(MOD(tx_id, 100000000), 8, '0')
+           END,
+           'cust_' || acct_id || '@enterprise.co.th',
+           '4532-7700-1234-' || LPAD(MOD(acct_id, 10000), 4, '0')
+      FROM finops_fact_src;
+    COMMIT;
+
+    -- Populate Ledger Table for M5 Parallel Recalculation
+    INSERT /*+ APPEND */ INTO finops_ledger_m5 (acct_id, region_code, tx_count, rolling_exposure, util_ratio, updated_tag)
+    SELECT m.acct_id, m.region_code, COUNT(f.tx_id), NVL(SUM(f.amount), 0), 0, 'INIT'
+      FROM finops_master_accounts m
+      LEFT JOIN finops_fact_src f ON m.acct_id = f.acct_id
+     GROUP BY m.acct_id, m.region_code;
+    COMMIT;
+
+    -- Ensure nested_events_lake.jsonl exists in FINOPS_EXT_DIR for M3 External Table
+    BEGIN
+        v_file := UTL_FILE.FOPEN('FINOPS_EXT_DIR', 'nested_events_lake.jsonl', 'W', 32767);
+        FOR i IN 1 .. LEAST(v_json_cnt, 50000) LOOP
+            UTL_FILE.PUT_LINE(
+                v_file,
+                '{"event_id":' || i ||
+                ',"acct_id":' || (MOD(i * 37, v_accounts) + 1) ||
+                ',"device":{"os":"' || CASE WHEN MOD(i, 2) = 0 THEN 'Android' ELSE 'iOS' END || '"}' ||
+                ',"metrics":{"latency_ms":' || (15 + MOD(i * 13, 600)) || '}' ||
+                ',"items":[{"sku":"SKU-' || LPAD(MOD(i, 200), 4, '0') || '","qty":' || (MOD(i, 4) + 1) || ',"unit_price":125.50}]}'
+            );
+        END LOOP;
+        UTL_FILE.FCLOSE(v_file);
+    EXCEPTION
+        WHEN OTHERS THEN
+            IF UTL_FILE.IS_OPEN(v_file) THEN UTL_FILE.FCLOSE(v_file); END IF;
+    END;
+
+    DBMS_STATS.GATHER_TABLE_STATS(USER, 'FINOPS_MASTER_ACCOUNTS');
+    DBMS_STATS.GATHER_TABLE_STATS(USER, 'FINOPS_FACT_SRC');
+    DBMS_STATS.GATHER_TABLE_STATS(USER, 'FINOPS_LEDGER_M5');
+END sp_seed_pilot_data;
+/
+SHOW ERRORS;
+
+CREATE OR REPLACE PROCEDURE sp_seed_scale_data(
+    p_scale_factor    IN NUMBER,
+    p_base_unit_rows  IN NUMBER   DEFAULT 1000,
+    p_skew_mode       IN VARCHAR2 DEFAULT 'ZIPFIAN',
+    p_dirty_rate      IN NUMBER   DEFAULT 0.05,
+    p_campaign_tag    IN VARCHAR2 DEFAULT 'MULTISCALE_7TIER',
+    p_flush_sp        IN VARCHAR2 DEFAULT 'N'
+) IS
+    v_rows       CONSTANT NUMBER := p_scale_factor * p_base_unit_rows;
+    v_accounts   CONSTANT NUMBER := GREATEST(200, TRUNC(v_rows * 0.05));
+    v_json_cnt   CONSTANT NUMBER := GREATEST(250, TRUNC(v_rows * 0.25));
+    v_tail_start CONSTANT NUMBER := TRUNC(v_rows * (1 - 2 * p_dirty_rate));
+    v_file       UTL_FILE.FILE_TYPE;
+    v_buf        VARCHAR2(32000) := '';
+    v_line       VARCHAR2(400);
+    v_eol        CONSTANT VARCHAR2(4) := CASE WHEN UPPER(DBMS_UTILITY.PORT_STRING) LIKE '%WIN%' THEN CHR(13)||CHR(10) ELSE CHR(10) END;
+BEGIN
+    IF p_scale_factor <= 0 OR p_base_unit_rows <= 0 THEN
+        RAISE_APPLICATION_ERROR(-20010, 'Scale factor and base unit rows must be > 0');
+    END IF;
+    IF p_dirty_rate < 0 OR p_dirty_rate > 0.5 THEN
+        RAISE_APPLICATION_ERROR(-20011, 'p_dirty_rate must be in [0, 0.5]');
+    END IF;
+
+    UPDATE finops_active_context
+       SET campaign_tag      = p_campaign_tag,
+           scale_factor      = p_scale_factor,
+           skew_mode         = UPPER(p_skew_mode),
+           dirty_rate        = p_dirty_rate,
+           flush_shared_pool = UPPER(SUBSTR(NVL(p_flush_sp, 'N'), 1, 1)),
+           target_table      = 'V3'
+     WHERE id = 1;
+    COMMIT;
+
+    DBMS_RANDOM.SEED(42 + p_scale_factor);
+    EXECUTE IMMEDIATE 'TRUNCATE TABLE finops_master_accounts';
+    EXECUTE IMMEDIATE 'TRUNCATE TABLE finops_fact_src';
+    EXECUTE IMMEDIATE 'TRUNCATE TABLE finops_dirty_src';
+    EXECUTE IMMEDIATE 'TRUNCATE TABLE finops_ledger_m5';
+    EXECUTE IMMEDIATE 'TRUNCATE TABLE finops_fact_target_m1';
+    EXECUTE IMMEDIATE 'TRUNCATE TABLE finops_fact_clean_m4';
+    EXECUTE IMMEDIATE 'TRUNCATE TABLE err$_finops_fact_clean_m4';
+    EXECUTE IMMEDIATE 'TRUNCATE TABLE finops_json_clob_stg';
+
+    -- 1) Master Accounts (20 tx/account ratio preserved across all scales)
+    INSERT /*+ APPEND */ INTO finops_master_accounts (acct_id, region_code, risk_tier, credit_limit, active_flag)
+    SELECT rid,
+           DECODE(MOD(rid, 5), 0, 'TH-BKK', 1, 'TH-KKN', 2, 'SG-SIN', 3, 'US-CENTRAL1', 'ASIA-SE1'),
+           DECODE(MOD(rid, 4), 0, 'INSTITUTIONAL', 1, 'PLATINUM', 2, 'GOLD', 'STANDARD'),
+           ROUND(20000 + MOD(rid * 7919, 980000), 2),
+           'Y'
+      FROM (
+          SELECT (a.n - 1) * 1000 + b.n AS rid
+            FROM (SELECT LEVEL AS n FROM dual CONNECT BY LEVEL <= CEIL(v_accounts / 1000)) a
+           CROSS JOIN (SELECT LEVEL AS n FROM dual CONNECT BY LEVEL <= 1000) b
+           WHERE (a.n - 1) * 1000 + b.n <= v_accounts
+      );
+    COMMIT;
+
+    -- 2) Fact Transactions (Zipfian vs. Uniform)
+    INSERT /*+ APPEND */ INTO finops_fact_src (tx_id, acct_id, tx_type, amount, fee_rate, channel, anomaly_score, tx_ts)
+    SELECT rid,
+           CASE WHEN UPPER(p_skew_mode) = 'ZIPFIAN'
+                THEN GREATEST(1, LEAST(v_accounts, TRUNC(POWER(DBMS_RANDOM.VALUE(0, 1), 2.8) * v_accounts) + 1))
+                ELSE TRUNC(DBMS_RANDOM.VALUE(1, v_accounts + 0.9999))
+           END,
+           DECODE(MOD(rid, 4), 0, 'TRANSFER', 1, 'PAYMENT', 2, 'SETTLEMENT', 'FX_SWAP'),
+           ROUND(DBMS_RANDOM.VALUE(25, 50000), 2),
+           0.0125,
+           DECODE(MOD(rid, 4), 0, 'MOBILE', 1, 'API_GW', 2, 'BRANCH', 'POS_QR'),
+           CASE WHEN MOD(rid, 100) = 0 THEN ROUND(DBMS_RANDOM.VALUE(0.9200, 0.9999), 4)
+                ELSE ROUND(DBMS_RANDOM.VALUE(0.0010, 0.8500), 4)
+           END,
+           TIMESTAMP '2026-12-01 00:00:00' + NUMTODSINTERVAL(MOD(rid, 86400), 'SECOND')
+      FROM (
+          SELECT (a.n - 1) * 1000 + b.n AS rid
+            FROM (SELECT LEVEL AS n FROM dual CONNECT BY LEVEL <= CEIL(v_rows / 1000)) a
+           CROSS JOIN (SELECT LEVEL AS n FROM dual CONNECT BY LEVEL <= 1000) b
+           WHERE (a.n - 1) * 1000 + b.n <= v_rows
+      );
+    COMMIT;
+
+    -- 3) Exact Dirty + PII Stream (Exact p_dirty_rate * v_rows violations in late tail window)
+    INSERT /*+ APPEND */ INTO finops_dirty_src (rec_id, acct_id, amount, national_id, email, card_pan)
+    SELECT tx_id,
+           acct_id,
+           CASE WHEN p_dirty_rate > 0 AND tx_id > v_tail_start AND MOD(tx_id, 4) = 0
+                THEN -ABS(amount)
+                ELSE amount
+           END,
+           CASE WHEN p_dirty_rate > 0 AND tx_id > v_tail_start AND MOD(tx_id, 4) = 2
+                THEN NULL
+                ELSE '14401' || LPAD(MOD(tx_id, 100000000), 8, '0')
+           END,
+           'cust_' || acct_id || '@enterprise.co.th',
+           '4532-7700-1234-' || LPAD(MOD(acct_id, 10000), 4, '0')
+      FROM finops_fact_src;
+    COMMIT;
+
+    -- 4) Ledger Table for M5 Parallel Recalculation
+    INSERT /*+ APPEND */ INTO finops_ledger_m5 (acct_id, region_code, tx_count, rolling_exposure, util_ratio, updated_tag)
+    SELECT m.acct_id, m.region_code, COUNT(f.tx_id), NVL(SUM(f.amount), 0), 0, 'INIT'
+      FROM finops_master_accounts m
+      LEFT JOIN finops_fact_src f ON m.acct_id = f.acct_id
+     GROUP BY m.acct_id, m.region_code;
+    COMMIT;
+
+    -- 5) Unclamped Buffered JSONL Writer (250 to 250,000+ docs)
+    v_file := UTL_FILE.FOPEN('FINOPS_EXT_DIR', 'nested_events_lake.jsonl', 'wb', 32767);
+    FOR i IN 1 .. v_json_cnt LOOP
+        v_line := '{"event_id":' || i ||
+                  ',"acct_id":' || (MOD(i * 37, v_accounts) + 1) ||
+                  ',"device":{"os":"' || CASE WHEN MOD(i, 2) = 0 THEN 'Android' ELSE 'iOS' END || '"}' ||
+                  ',"metrics":{"latency_ms":' || (15 + MOD(i * 13, 600)) || '}' ||
+                  ',"items":[{"sku":"SKU-' || LPAD(MOD(i, 200), 4, '0') || '","qty":' || (MOD(i, 4) + 1) || ',"unit_price":125.50}]}' || v_eol;
+        IF LENGTHB(v_buf) + LENGTHB(v_line) > 30000 THEN
+            UTL_FILE.PUT_RAW(v_file, UTL_RAW.CAST_TO_RAW(v_buf), TRUE);
+            v_buf := v_line;
+        ELSE
+            v_buf := v_buf || v_line;
+        END IF;
+    END LOOP;
+    IF LENGTHB(v_buf) > 0 THEN
+        UTL_FILE.PUT_RAW(v_file, UTL_RAW.CAST_TO_RAW(v_buf), TRUE);
+    END IF;
+    UTL_FILE.FCLOSE(v_file);
+
+    DBMS_STATS.GATHER_TABLE_STATS(USER, 'FINOPS_MASTER_ACCOUNTS');
+    DBMS_STATS.GATHER_TABLE_STATS(USER, 'FINOPS_FACT_SRC');
+    DBMS_STATS.GATHER_TABLE_STATS(USER, 'FINOPS_DIRTY_SRC');
+    DBMS_STATS.GATHER_TABLE_STATS(USER, 'FINOPS_LEDGER_M5');
+END sp_seed_scale_data;
+/
+SHOW ERRORS;
+
+-- 6) All Package Specifications
 CREATE OR REPLACE PACKAGE pkg_finops_telemetry AS
     PROCEDURE set_env_label(p_label IN VARCHAR2);
     PROCEDURE parity_gate_flush(p_cache_mode IN VARCHAR2);
@@ -188,7 +513,51 @@ CREATE OR REPLACE PACKAGE pkg_finops_telemetry AS
     );
 END pkg_finops_telemetry;
 /
+SHOW ERRORS;
 
+CREATE OR REPLACE PACKAGE pkg_m1_elt AS
+    TYPE t_src_cur IS REF CURSOR RETURN finops_fact_src%ROWTYPE;
+
+    FUNCTION tf_stream_transform(p_cur IN t_src_cur)
+        RETURN t_m1_fact_tab PIPELINED;
+
+    PROCEDURE run_m1_baseline_rowloop(p_cache IN VARCHAR2 DEFAULT 'COLD', p_rep IN NUMBER DEFAULT 1);
+    PROCEDURE run_m1_plsql_bulk_forall(p_limit IN NUMBER DEFAULT 5000, p_cache IN VARCHAR2 DEFAULT 'COLD', p_rep IN NUMBER DEFAULT 1);
+    PROCEDURE run_m1_plsql_pipelined(p_cache IN VARCHAR2 DEFAULT 'COLD', p_rep IN NUMBER DEFAULT 1);
+END pkg_m1_elt;
+/
+SHOW ERRORS;
+
+CREATE OR REPLACE PACKAGE pkg_m2_gravity AS
+    PROCEDURE run_m2_baseline_sim_egress(p_cache IN VARCHAR2 DEFAULT 'COLD', p_rep IN NUMBER DEFAULT 1);
+    PROCEDURE run_m2_plsql_indb_gravity(p_cache IN VARCHAR2 DEFAULT 'COLD', p_rep IN NUMBER DEFAULT 1);
+END pkg_m2_gravity;
+/
+SHOW ERRORS;
+
+CREATE OR REPLACE PACKAGE pkg_m3_json AS
+    PROCEDURE run_m3_baseline_clob_staging(p_cache IN VARCHAR2 DEFAULT 'COLD', p_rep IN NUMBER DEFAULT 1);
+    PROCEDURE run_m3_plsql_ext_jsontable(p_cache IN VARCHAR2 DEFAULT 'COLD', p_rep IN NUMBER DEFAULT 1);
+END pkg_m3_json;
+/
+SHOW ERRORS;
+
+CREATE OR REPLACE PACKAGE pkg_m4_gov AS
+    PROCEDURE run_m4_baseline_abort_rerun(p_cache IN VARCHAR2 DEFAULT 'COLD', p_rep IN NUMBER DEFAULT 1);
+    PROCEDURE run_m4_plsql_errlog_redact(p_cache IN VARCHAR2 DEFAULT 'COLD', p_rep IN NUMBER DEFAULT 1);
+END pkg_m4_gov;
+/
+SHOW ERRORS;
+
+CREATE OR REPLACE PACKAGE pkg_m5_parallel AS
+    PROCEDURE recalc_chunk_range(p_start_id IN NUMBER, p_end_id IN NUMBER);
+    PROCEDURE run_m5_baseline_serial(p_cache IN VARCHAR2 DEFAULT 'COLD', p_rep IN NUMBER DEFAULT 1);
+    PROCEDURE run_m5_plsql_parallel_chunks(p_dop IN NUMBER DEFAULT 4, p_cache IN VARCHAR2 DEFAULT 'COLD', p_rep IN NUMBER DEFAULT 1);
+END pkg_m5_parallel;
+/
+SHOW ERRORS;
+
+-- 7) All Package Bodies
 CREATE OR REPLACE PACKAGE BODY pkg_finops_telemetry AS
     g_env_label     VARCHAR2(32) := 'ONPREM_18C_EE';
     g_mod           VARCHAR2(16);
@@ -346,236 +715,6 @@ END pkg_finops_telemetry;
 /
 SHOW ERRORS;
 
--- Create Proportional Multi-Scale Generator for S = {1, 10, 30, 100, 300, 500, 1000} (Unclamped JSON & Exact Dirty Modulo)
-CREATE OR REPLACE PROCEDURE sp_seed_scale_data(
-    p_scale_factor    IN NUMBER,
-    p_base_unit_rows  IN NUMBER   DEFAULT 1000,
-    p_skew_mode       IN VARCHAR2 DEFAULT 'ZIPFIAN',
-    p_dirty_rate      IN NUMBER   DEFAULT 0.05,
-    p_campaign_tag    IN VARCHAR2 DEFAULT 'MULTISCALE_7TIER',
-    p_flush_sp        IN VARCHAR2 DEFAULT 'N'
-) IS
-    v_rows       CONSTANT NUMBER := p_scale_factor * p_base_unit_rows;
-    v_accounts   CONSTANT NUMBER := GREATEST(200, TRUNC(v_rows * 0.05));
-    v_json_cnt   CONSTANT NUMBER := GREATEST(250, TRUNC(v_rows * 0.25));
-    v_tail_start CONSTANT NUMBER := TRUNC(v_rows * (1 - 2 * p_dirty_rate));
-    v_file       UTL_FILE.FILE_TYPE;
-    v_buf        VARCHAR2(32000) := '';
-    v_line       VARCHAR2(400);
-    v_eol         CONSTANT VARCHAR2(4) := CASE WHEN UPPER(DBMS_UTILITY.PORT_STRING) LIKE '%WIN%' THEN CHR(13)||CHR(10) ELSE CHR(10) END;
-BEGIN
-    IF p_scale_factor <= 0 OR p_base_unit_rows <= 0 THEN
-        RAISE_APPLICATION_ERROR(-20010, 'Scale factor and base unit rows must be > 0');
-    END IF;
-    IF p_dirty_rate < 0 OR p_dirty_rate > 0.5 THEN
-        RAISE_APPLICATION_ERROR(-20011, 'p_dirty_rate must be in [0, 0.5]');
-    END IF;
-
-    UPDATE finops_active_context
-       SET campaign_tag      = p_campaign_tag,
-           scale_factor      = p_scale_factor,
-           skew_mode         = UPPER(p_skew_mode),
-           dirty_rate        = p_dirty_rate,
-           flush_shared_pool = UPPER(SUBSTR(NVL(p_flush_sp, 'N'), 1, 1)),
-           target_table      = 'V3'
-     WHERE id = 1;
-    COMMIT;
-
-    DBMS_RANDOM.SEED(42 + p_scale_factor);
-    EXECUTE IMMEDIATE 'TRUNCATE TABLE finops_master_accounts';
-    EXECUTE IMMEDIATE 'TRUNCATE TABLE finops_fact_src';
-    EXECUTE IMMEDIATE 'TRUNCATE TABLE finops_dirty_src';
-    EXECUTE IMMEDIATE 'TRUNCATE TABLE finops_ledger_m5';
-    EXECUTE IMMEDIATE 'TRUNCATE TABLE finops_fact_target_m1';
-    EXECUTE IMMEDIATE 'TRUNCATE TABLE finops_fact_clean_m4';
-    EXECUTE IMMEDIATE 'TRUNCATE TABLE err$_finops_fact_clean_m4';
-    EXECUTE IMMEDIATE 'TRUNCATE TABLE finops_json_clob_stg';
-
-    -- 1) Master Accounts (20 tx/account ratio preserved across all scales)
-    INSERT /*+ APPEND */ INTO finops_master_accounts (acct_id, region_code, risk_tier, credit_limit, active_flag)
-    SELECT rid,
-           DECODE(MOD(rid, 5), 0, 'TH-BKK', 1, 'TH-KKN', 2, 'SG-SIN', 3, 'US-CENTRAL1', 'ASIA-SE1'),
-           DECODE(MOD(rid, 4), 0, 'INSTITUTIONAL', 1, 'PLATINUM', 2, 'GOLD', 'STANDARD'),
-           ROUND(20000 + MOD(rid * 7919, 980000), 2),
-           'Y'
-      FROM (
-          SELECT (a.n - 1) * 1000 + b.n AS rid
-            FROM (SELECT LEVEL AS n FROM dual CONNECT BY LEVEL <= CEIL(v_accounts / 1000)) a
-           CROSS JOIN (SELECT LEVEL AS n FROM dual CONNECT BY LEVEL <= 1000) b
-           WHERE (a.n - 1) * 1000 + b.n <= v_accounts
-      );
-    COMMIT;
-
-    -- 2) Fact Transactions (Zipfian vs. Uniform)
-    INSERT /*+ APPEND */ INTO finops_fact_src (tx_id, acct_id, tx_type, amount, fee_rate, channel, anomaly_score, tx_ts)
-    SELECT rid,
-           CASE WHEN UPPER(p_skew_mode) = 'ZIPFIAN'
-                THEN GREATEST(1, LEAST(v_accounts, TRUNC(POWER(DBMS_RANDOM.VALUE(0, 1), 2.8) * v_accounts) + 1))
-                ELSE TRUNC(DBMS_RANDOM.VALUE(1, v_accounts + 0.9999))
-           END,
-           DECODE(MOD(rid, 4), 0, 'TRANSFER', 1, 'PAYMENT', 2, 'SETTLEMENT', 'FX_SWAP'),
-           ROUND(DBMS_RANDOM.VALUE(25, 50000), 2),
-           0.0125,
-           DECODE(MOD(rid, 4), 0, 'MOBILE', 1, 'API_GW', 2, 'BRANCH', 'POS_QR'),
-           CASE WHEN MOD(rid, 100) = 0 THEN ROUND(DBMS_RANDOM.VALUE(0.9200, 0.9999), 4)
-                ELSE ROUND(DBMS_RANDOM.VALUE(0.0010, 0.8500), 4)
-           END,
-           TIMESTAMP '2026-12-01 00:00:00' + NUMTODSINTERVAL(MOD(rid, 86400), 'SECOND')
-      FROM (
-          SELECT (a.n - 1) * 1000 + b.n AS rid
-            FROM (SELECT LEVEL AS n FROM dual CONNECT BY LEVEL <= CEIL(v_rows / 1000)) a
-           CROSS JOIN (SELECT LEVEL AS n FROM dual CONNECT BY LEVEL <= 1000) b
-           WHERE (a.n - 1) * 1000 + b.n <= v_rows
-      );
-    COMMIT;
-
-    -- 3) Exact Dirty + PII Stream (Exact p_dirty_rate * v_rows violations in late tail window)
-    INSERT /*+ APPEND */ INTO finops_dirty_src (rec_id, acct_id, amount, national_id, email, card_pan)
-    SELECT tx_id,
-           acct_id,
-           CASE WHEN p_dirty_rate > 0 AND tx_id > v_tail_start AND MOD(tx_id, 4) = 0
-                THEN -ABS(amount)
-                ELSE amount
-           END,
-           CASE WHEN p_dirty_rate > 0 AND tx_id > v_tail_start AND MOD(tx_id, 4) = 2
-                THEN NULL
-                ELSE '14401' || LPAD(MOD(tx_id, 100000000), 8, '0')
-           END,
-           'cust_' || acct_id || '@enterprise.co.th',
-           '4532-7700-1234-' || LPAD(MOD(acct_id, 10000), 4, '0')
-      FROM finops_fact_src;
-    COMMIT;
-
-    -- 4) Ledger Table for M5 Parallel Recalculation
-    INSERT /*+ APPEND */ INTO finops_ledger_m5 (acct_id, region_code, tx_count, rolling_exposure, util_ratio, updated_tag)
-    SELECT m.acct_id, m.region_code, COUNT(f.tx_id), NVL(SUM(f.amount), 0), 0, 'INIT'
-      FROM finops_master_accounts m
-      LEFT JOIN finops_fact_src f ON m.acct_id = f.acct_id
-     GROUP BY m.acct_id, m.region_code;
-    COMMIT;
-
-    -- 5) Unclamped Buffered JSONL Writer (250 to 250,000+ docs)
-    v_file := UTL_FILE.FOPEN('FINOPS_EXT_DIR', 'nested_events_lake.jsonl', 'wb', 32767);
-    FOR i IN 1 .. v_json_cnt LOOP
-        v_line := '{"event_id":' || i ||
-                  ',"acct_id":' || (MOD(i * 37, v_accounts) + 1) ||
-                  ',"device":{"os":"' || CASE WHEN MOD(i, 2) = 0 THEN 'Android' ELSE 'iOS' END || '"}' ||
-                  ',"metrics":{"latency_ms":' || (15 + MOD(i * 13, 600)) || '}' ||
-                  ',"items":[{"sku":"SKU-' || LPAD(MOD(i, 200), 4, '0') || '","qty":' || (MOD(i, 4) + 1) || ',"unit_price":125.50}]}' || v_eol;
-        IF LENGTHB(v_buf) + LENGTHB(v_line) > 30000 THEN
-            UTL_FILE.PUT_RAW(v_file, UTL_RAW.CAST_TO_RAW(v_buf), TRUE);
-            v_buf := v_line;
-        ELSE
-            v_buf := v_buf || v_line;
-        END IF;
-    END LOOP;
-    IF LENGTHB(v_buf) > 0 THEN
-        UTL_FILE.PUT_RAW(v_file, UTL_RAW.CAST_TO_RAW(v_buf), TRUE);
-    END IF;
-    UTL_FILE.FCLOSE(v_file);
-
-    DBMS_STATS.GATHER_TABLE_STATS(USER, 'FINOPS_MASTER_ACCOUNTS');
-    DBMS_STATS.GATHER_TABLE_STATS(USER, 'FINOPS_FACT_SRC');
-    DBMS_STATS.GATHER_TABLE_STATS(USER, 'FINOPS_DIRTY_SRC');
-    DBMS_STATS.GATHER_TABLE_STATS(USER, 'FINOPS_LEDGER_M5');
-END sp_seed_scale_data;
-/
-SHOW ERRORS;
-
--- Upgrade PKG_M5_PARALLEL with Dynamic Chunk Sizing across all 7 scales
-CREATE OR REPLACE PACKAGE BODY pkg_m5_parallel AS
-
-    PROCEDURE recalc_chunk_range(p_start_id IN NUMBER, p_end_id IN NUMBER) IS
-    BEGIN
-        MERGE INTO finops_ledger_m5 tgt
-        USING (
-            SELECT m.acct_id,
-                   m.credit_limit,
-                   COUNT(f.tx_id) AS cnt_tx,
-                   NVL(SUM(f.amount * (1 + f.fee_rate) * (1 + f.anomaly_score * 0.25)), 0) AS risk_exp
-              FROM finops_master_accounts m
-              LEFT JOIN finops_fact_src f ON m.acct_id = f.acct_id
-             WHERE m.acct_id BETWEEN p_start_id AND p_end_id
-             GROUP BY m.acct_id, m.credit_limit
-        ) src
-        ON (tgt.acct_id = src.acct_id)
-        WHEN MATCHED THEN UPDATE SET
-            tgt.tx_count         = src.cnt_tx,
-            tgt.rolling_exposure = ROUND(src.risk_exp, 2),
-            tgt.util_ratio       = ROUND(src.risk_exp / GREATEST(src.credit_limit, 1), 4),
-            tgt.updated_tag      = 'FINOPS_RECALC';
-    END recalc_chunk_range;
-
-    PROCEDURE run_m5_baseline_serial(p_cache IN VARCHAR2 DEFAULT 'COLD', p_rep IN NUMBER DEFAULT 1) IS
-        v_max_id   NUMBER;
-        v_fact_cnt NUMBER;
-    BEGIN
-        SELECT MAX(acct_id) INTO v_max_id FROM finops_ledger_m5;
-        SELECT COUNT(*) INTO v_fact_cnt FROM finops_fact_src;
-
-        pkg_finops_telemetry.start_probe('M5', 'BASELINE_SERIAL_BATCH', 'ZIPFIAN', p_cache, p_rep);
-        recalc_chunk_range(1, v_max_id);
-        COMMIT;
-        pkg_finops_telemetry.stop_and_log(v_fact_cnt, 0, 'Serial single-session recalculation');
-    END run_m5_baseline_serial;
-
-    PROCEDURE run_m5_plsql_parallel_chunks(p_dop IN NUMBER DEFAULT 4, p_cache IN VARCHAR2 DEFAULT 'COLD', p_rep IN NUMBER DEFAULT 1) IS
-        v_task_name  CONSTANT VARCHAR2(30) := 'FINOPS_M5_PILOT_TASK';
-        v_sql_stmt   VARCHAR2(500);
-        v_fact_cnt   NUMBER;
-        v_acct_cnt   NUMBER;
-        v_chunk_sz   NUMBER;
-    BEGIN
-        SELECT COUNT(*) INTO v_fact_cnt FROM finops_fact_src;
-        SELECT COUNT(*) INTO v_acct_cnt FROM finops_ledger_m5;
-        v_chunk_sz := GREATEST(25, CEIL(v_acct_cnt / (4 * GREATEST(p_dop, 1))));
-
-        BEGIN
-            DBMS_PARALLEL_EXECUTE.DROP_TASK(v_task_name);
-        EXCEPTION
-            WHEN OTHERS THEN NULL;
-        END;
-
-        pkg_finops_telemetry.start_probe('M5', 'PLSQL_PARALLEL_DOP_' || p_dop, 'ZIPFIAN', p_cache, p_rep);
-
-        DBMS_PARALLEL_EXECUTE.CREATE_TASK(task_name => v_task_name);
-        DBMS_PARALLEL_EXECUTE.CREATE_CHUNKS_BY_NUMBER_COL(
-            task_name    => v_task_name,
-            table_owner  => USER,
-            table_name   => 'FINOPS_LEDGER_M5',
-            table_column => 'ACCT_ID',
-            chunk_size   => v_chunk_sz
-        );
-
-        v_sql_stmt := 'BEGIN pkg_m5_parallel.recalc_chunk_range(:start_id, :end_id); END;';
-        DBMS_PARALLEL_EXECUTE.RUN_TASK(
-            task_name      => v_task_name,
-            sql_stmt       => v_sql_stmt,
-            language_flag  => DBMS_SQL.NATIVE,
-            parallel_level => p_dop
-        );
-
-        pkg_finops_telemetry.stop_and_log(v_fact_cnt, 0, 'DBMS_PARALLEL_EXECUTE DOP=' || p_dop || ' CHUNK=' || v_chunk_sz);
-    END run_m5_plsql_parallel_chunks;
-
-END pkg_m5_parallel;
-/
-SHOW ERRORS;
-
-
-CREATE OR REPLACE PACKAGE pkg_m1_elt AS
-    TYPE t_src_cur IS REF CURSOR RETURN finops_fact_src%ROWTYPE;
-
-    FUNCTION tf_stream_transform(p_cur IN t_src_cur)
-        RETURN t_m1_fact_tab PIPELINED;
-
-    PROCEDURE run_m1_baseline_rowloop(p_cache IN VARCHAR2 DEFAULT 'COLD', p_rep IN NUMBER DEFAULT 1);
-    PROCEDURE run_m1_plsql_bulk_forall(p_limit IN NUMBER DEFAULT 5000, p_cache IN VARCHAR2 DEFAULT 'COLD', p_rep IN NUMBER DEFAULT 1);
-    PROCEDURE run_m1_plsql_pipelined(p_cache IN VARCHAR2 DEFAULT 'COLD', p_rep IN NUMBER DEFAULT 1);
-END pkg_m1_elt;
-/
-SHOW ERRORS;
-
 CREATE OR REPLACE PACKAGE BODY pkg_m1_elt AS
 
     FUNCTION tf_stream_transform(p_cur IN t_src_cur)
@@ -690,13 +829,6 @@ END pkg_m1_elt;
 /
 SHOW ERRORS;
 
-CREATE OR REPLACE PACKAGE pkg_m2_gravity AS
-    PROCEDURE run_m2_baseline_sim_egress(p_cache IN VARCHAR2 DEFAULT 'COLD', p_rep IN NUMBER DEFAULT 1);
-    PROCEDURE run_m2_plsql_indb_gravity(p_cache IN VARCHAR2 DEFAULT 'COLD', p_rep IN NUMBER DEFAULT 1);
-END pkg_m2_gravity;
-/
-SHOW ERRORS;
-
 CREATE OR REPLACE PACKAGE BODY pkg_m2_gravity AS
 
     -- Standalone SQL*Plus simulation of full-table wire serialization to external App/Spark node
@@ -757,13 +889,6 @@ CREATE OR REPLACE PACKAGE BODY pkg_m2_gravity AS
     END run_m2_plsql_indb_gravity;
 
 END pkg_m2_gravity;
-/
-SHOW ERRORS;
-
-CREATE OR REPLACE PACKAGE pkg_m3_json AS
-    PROCEDURE run_m3_baseline_clob_staging(p_cache IN VARCHAR2 DEFAULT 'COLD', p_rep IN NUMBER DEFAULT 1);
-    PROCEDURE run_m3_plsql_ext_jsontable(p_cache IN VARCHAR2 DEFAULT 'COLD', p_rep IN NUMBER DEFAULT 1);
-END pkg_m3_json;
 /
 SHOW ERRORS;
 
@@ -849,13 +974,6 @@ END pkg_m3_json;
 /
 SHOW ERRORS;
 
-CREATE OR REPLACE PACKAGE pkg_m4_gov AS
-    PROCEDURE run_m4_baseline_abort_rerun(p_cache IN VARCHAR2 DEFAULT 'COLD', p_rep IN NUMBER DEFAULT 1);
-    PROCEDURE run_m4_plsql_errlog_redact(p_cache IN VARCHAR2 DEFAULT 'COLD', p_rep IN NUMBER DEFAULT 1);
-END pkg_m4_gov;
-/
-SHOW ERRORS;
-
 CREATE OR REPLACE PACKAGE BODY pkg_m4_gov AS
 
     PROCEDURE run_m4_baseline_abort_rerun(p_cache IN VARCHAR2 DEFAULT 'COLD', p_rep IN NUMBER DEFAULT 1) IS
@@ -933,4 +1051,86 @@ END pkg_m4_gov;
 /
 SHOW ERRORS;
 
+CREATE OR REPLACE PACKAGE BODY pkg_m5_parallel AS
+
+    PROCEDURE recalc_chunk_range(p_start_id IN NUMBER, p_end_id IN NUMBER) IS
+    BEGIN
+        MERGE INTO finops_ledger_m5 tgt
+        USING (
+            SELECT m.acct_id,
+                   m.credit_limit,
+                   COUNT(f.tx_id) AS cnt_tx,
+                   NVL(SUM(f.amount * (1 + f.fee_rate) * (1 + f.anomaly_score * 0.25)), 0) AS risk_exp
+              FROM finops_master_accounts m
+              LEFT JOIN finops_fact_src f ON m.acct_id = f.acct_id
+             WHERE m.acct_id BETWEEN p_start_id AND p_end_id
+             GROUP BY m.acct_id, m.credit_limit
+        ) src
+        ON (tgt.acct_id = src.acct_id)
+        WHEN MATCHED THEN UPDATE SET
+            tgt.tx_count         = src.cnt_tx,
+            tgt.rolling_exposure = ROUND(src.risk_exp, 2),
+            tgt.util_ratio       = ROUND(src.risk_exp / GREATEST(src.credit_limit, 1), 4),
+            tgt.updated_tag      = 'FINOPS_RECALC';
+    END recalc_chunk_range;
+
+    PROCEDURE run_m5_baseline_serial(p_cache IN VARCHAR2 DEFAULT 'COLD', p_rep IN NUMBER DEFAULT 1) IS
+        v_max_id   NUMBER;
+        v_fact_cnt NUMBER;
+    BEGIN
+        SELECT MAX(acct_id) INTO v_max_id FROM finops_ledger_m5;
+        SELECT COUNT(*) INTO v_fact_cnt FROM finops_fact_src;
+
+        pkg_finops_telemetry.start_probe('M5', 'BASELINE_SERIAL_BATCH', 'ZIPFIAN', p_cache, p_rep);
+        recalc_chunk_range(1, v_max_id);
+        COMMIT;
+        pkg_finops_telemetry.stop_and_log(v_fact_cnt, 0, 'Serial single-session recalculation');
+    END run_m5_baseline_serial;
+
+    PROCEDURE run_m5_plsql_parallel_chunks(p_dop IN NUMBER DEFAULT 4, p_cache IN VARCHAR2 DEFAULT 'COLD', p_rep IN NUMBER DEFAULT 1) IS
+        v_task_name  CONSTANT VARCHAR2(30) := 'FINOPS_M5_PILOT_TASK';
+        v_sql_stmt   VARCHAR2(500);
+        v_fact_cnt   NUMBER;
+        v_acct_cnt   NUMBER;
+        v_chunk_sz   NUMBER;
+    BEGIN
+        SELECT COUNT(*) INTO v_fact_cnt FROM finops_fact_src;
+        SELECT COUNT(*) INTO v_acct_cnt FROM finops_ledger_m5;
+        v_chunk_sz := GREATEST(25, CEIL(v_acct_cnt / (4 * GREATEST(p_dop, 1))));
+
+        BEGIN
+            DBMS_PARALLEL_EXECUTE.DROP_TASK(v_task_name);
+        EXCEPTION
+            WHEN OTHERS THEN NULL;
+        END;
+
+        pkg_finops_telemetry.start_probe('M5', 'PLSQL_PARALLEL_DOP_' || p_dop, 'ZIPFIAN', p_cache, p_rep);
+
+        DBMS_PARALLEL_EXECUTE.CREATE_TASK(task_name => v_task_name);
+        DBMS_PARALLEL_EXECUTE.CREATE_CHUNKS_BY_NUMBER_COL(
+            task_name    => v_task_name,
+            table_owner  => USER,
+            table_name   => 'FINOPS_LEDGER_M5',
+            table_column => 'ACCT_ID',
+            chunk_size   => v_chunk_sz
+        );
+
+        v_sql_stmt := 'BEGIN pkg_m5_parallel.recalc_chunk_range(:start_id, :end_id); END;';
+        DBMS_PARALLEL_EXECUTE.RUN_TASK(
+            task_name      => v_task_name,
+            sql_stmt       => v_sql_stmt,
+            language_flag  => DBMS_SQL.NATIVE,
+            parallel_level => p_dop
+        );
+
+        pkg_finops_telemetry.stop_and_log(v_fact_cnt, 0, 'DBMS_PARALLEL_EXECUTE DOP=' || p_dop || ' CHUNK=' || v_chunk_sz);
+    END run_m5_plsql_parallel_chunks;
+
+END pkg_m5_parallel;
+/
+SHOW ERRORS;
+
+PROMPT === VERIFYING ZERO INVALID OBJECTS IN GCE SCHEMA ===
+SELECT object_name, object_type, status FROM user_objects WHERE status <> 'VALID';
+SELECT COUNT(*) AS invalid_count FROM user_objects WHERE status <> 'VALID';
 EXIT;
