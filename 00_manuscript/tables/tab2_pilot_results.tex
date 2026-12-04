@@ -1,39 +1,45 @@
-\begin{table*}[!t]
+\begin{table*}[!htbp]
 \centering
-\caption{Pilot Empirical Telemetry and Normalized Unit Processing Costs ($\mathrm{USD}/10^6$ Rows) Across Modules M1--M5}
+\caption{Empirical 260-run benchmark results ($N=10$ isolated sessions per configuration across Cold and Warm buffer states) on Oracle Database 18c Enterprise Edition (Release 18.3.0.0.0; $200{,}000$ Zipfian fact rows for M1/M2/M4/M5 and $50{,}000$ nested JSON logs for M3). Costs denote normalized $\mathrm{USD}/10^6$ records; $p_{\mathrm{adj}}$ reports two-sided exact paired Wilcoxon signed-rank $p$-values with Holm--Bonferroni correction ($m=16$).}
 \label{tab:pilot_results}
-\footnotesize
-\setlength{\tabcolsep}{4.5pt}
-\begin{tabular}{@{}lllrrrrrrr@{}}
+\scriptsize
+\setlength{\tabcolsep}{3.4pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}llrrrrrrrrrr@{}}
 \toprule
-\textbf{Mod.} & \textbf{Execution Variant} & \textbf{Cache} & \textbf{Elapsed (s)} & \textbf{CPU (s)} & \textbf{Peak PGA (MB)} & \textbf{Egress (MB)} & \textbf{On-Prem} & \textbf{GCP BYOL} & \textbf{GCP Incl.} \\
+\textbf{Mod.} & \textbf{Configuration} & \textbf{Cache} & \textbf{Elap.\ (s)} & \textbf{IQR (s)} & \textbf{CPU$_{\mathrm{tot}}$ (s)} & \textbf{PGA$_{\mathrm{peak}}$ (MB)} & \textbf{Redo (MB)} & \textbf{On-Prem (\$)} & \textbf{GCP-BYOL (\$)} & \textbf{GCP-Incl (\$)} & \textbf{$p_{\mathrm{adj}}$} \\
 \midrule
-M1 & \texttt{BASELINE\_ROW\_LOOP} & COLD & 12.370 & 11.860 & 42.42 & 0.00 & \$0.0027 & \$0.0067 & \$0.0244 \\
-M1 & \texttt{BASELINE\_ROW\_LOOP} & WARM & 12.310 & 12.000 & 42.42 & 0.00 & \$0.0028 & \$0.0066 & \$0.0243 \\
-M1 & \texttt{PLSQL\_BULK\_25000} & COLD & 1.310 & 1.250 & 42.42 & 0.00 & \$0.0003 & \$0.0007 & \$0.0026 \\
-M1 & \texttt{PLSQL\_BULK\_25000} & WARM & 1.230 & 1.200 & 42.42 & 0.00 & \$0.0003 & \$0.0007 & \$0.0024 \\
-M1 & \texttt{PLSQL\_BULK\_500} & COLD & 1.310 & 1.300 & 42.42 & 0.00 & \$0.0003 & \$0.0007 & \$0.0026 \\
-M1 & \texttt{PLSQL\_BULK\_500} & WARM & 1.280 & 1.170 & 42.42 & 0.00 & \$0.0003 & \$0.0007 & \$0.0025 \\
-M1 & \texttt{PLSQL\_BULK\_5000} & COLD & 1.200 & 1.170 & 42.42 & 0.00 & \$0.0003 & \$0.0006 & \$0.0024 \\
-M1 & \texttt{PLSQL\_BULK\_5000} & WARM & 1.200 & 1.190 & 42.42 & 0.00 & \$0.0003 & \$0.0006 & \$0.0024 \\
-M1 & \texttt{PLSQL\_PIPELINED} & COLD & 2.490 & 2.430 & 42.42 & 0.00 & \$0.0006 & \$0.0013 & \$0.0049 \\
-M1 & \texttt{PLSQL\_PIPELINED} & WARM & 2.420 & 2.290 & 42.42 & 0.00 & \$0.0005 & \$0.0013 & \$0.0048 \\
-M2 & \texttt{BASELINE\_RAW\_EGRESS} & COLD & 0.650 & 0.650 & 42.42 & 17.93 & \$0.0001 & \$0.0078 & \$0.0087 \\
-M2 & \texttt{BASELINE\_RAW\_EGRESS} & WARM & 0.640 & 0.630 & 42.42 & 17.93 & \$0.0001 & \$0.0078 & \$0.0087 \\
-M2 & \texttt{PLSQL\_INDB\_GRAVITY} & COLD & 0.070 & 0.060 & 42.42 & 0.00 & \$0.0000 & \$0.0000 & \$0.0001 \\
-M2 & \texttt{PLSQL\_INDB\_GRAVITY} & WARM & 0.050 & 0.050 & 42.42 & 0.00 & \$0.0000 & \$0.0000 & \$0.0001 \\
-M3 & \texttt{BASELINE\_CLOB\_STAGING} & COLD & 3.060 & 2.980 & 42.42 & 0.00 & \$0.0027 & \$0.0066 & \$0.0241 \\
-M3 & \texttt{BASELINE\_CLOB\_STAGING} & WARM & 2.870 & 2.690 & 42.42 & 0.00 & \$0.0025 & \$0.0062 & \$0.0226 \\
-M3 & \texttt{PLSQL\_EXT\_JSON\_TABLE} & COLD & 1.180 & 1.140 & 42.42 & 0.00 & \$0.0010 & \$0.0025 & \$0.0093 \\
-M3 & \texttt{PLSQL\_EXT\_JSON\_TABLE} & WARM & 0.700 & 0.690 & 42.42 & 0.00 & \$0.0006 & \$0.0015 & \$0.0055 \\
-M4 & \texttt{BASELINE\_ABORT\_RERUN} & COLD & 1.790 & 1.670 & 42.42 & 0.00 & \$0.0004 & \$0.0010 & \$0.0035 \\
-M4 & \texttt{BASELINE\_ABORT\_RERUN} & WARM & 1.670 & 1.600 & 42.42 & 0.00 & \$0.0004 & \$0.0009 & \$0.0033 \\
-M4 & \texttt{PLSQL\_ERRLOG\_REDACT} & COLD & 1.750 & 1.610 & 42.42 & 0.00 & \$0.0004 & \$0.0009 & \$0.0035 \\
-M4 & \texttt{PLSQL\_ERRLOG\_REDACT} & WARM & 1.740 & 1.610 & 42.42 & 0.00 & \$0.0004 & \$0.0009 & \$0.0034 \\
-M5 & \texttt{BASELINE\_SERIAL\_BATCH} & COLD & 0.620 & 0.640 & 42.42 & 0.00 & \$0.0001 & \$0.0003 & \$0.0012 \\
-M5 & \texttt{BASELINE\_SERIAL\_BATCH} & WARM & 0.620 & 0.590 & 42.42 & 0.00 & \$0.0001 & \$0.0003 & \$0.0012 \\
-M5 & \texttt{PLSQL\_PARALLEL\_DOP\_4} & COLD & 4.080 & 0.930 & 42.42 & 0.00 & \$0.0005 & \$0.0022 & \$0.0080 \\
-M5 & \texttt{PLSQL\_PARALLEL\_DOP\_4} & WARM & 3.110 & 0.080 & 42.42 & 0.00 & \$0.0004 & \$0.0017 & \$0.0061 \\
+M1 & \texttt{BASELINE\_ROW\_LOOP} & COLD & 12.1960 & 0.1602 & 11.8600 & 7.79 & 54.97 & 0.00219 & 0.00657 & 0.02405 & --- \\
+M1 & \texttt{BASELINE\_ROW\_LOOP} & WARM & 12.2665 & 0.4583 & 11.8350 & 8.67 & 54.97 & 0.00219 & 0.00661 & 0.02419 & --- \\
+M1 & \texttt{PLSQL\_BULK\_500} & COLD & 1.2455 & 0.0237 & 1.2200 & 7.79 & 7.91 & 0.00023 & 0.00067 & 0.00246 & 0.0312* \\
+M1 & \texttt{PLSQL\_BULK\_500} & WARM & 1.1820 & 0.0833 & 1.1600 & 4.29 & 7.91 & 0.00021 & 0.00064 & 0.00233 & 0.0312* \\
+M1 & \texttt{PLSQL\_BULK\_5000} & COLD & 1.1925 & 0.0328 & 1.1550 & 7.79 & 7.91 & 0.00021 & 0.00064 & 0.00235 & 0.0312* \\
+M1 & \texttt{PLSQL\_BULK\_5000} & WARM & 1.1760 & 0.0297 & 1.1350 & 7.36 & 7.91 & 0.00021 & 0.00063 & 0.00232 & 0.0312* \\
+M1 & \texttt{PLSQL\_BULK\_25000} & COLD & 1.2515 & 0.0585 & 1.2100 & 21.11 & 7.91 & 0.00022 & 0.00067 & 0.00247 & 0.0312* \\
+M1 & \texttt{PLSQL\_BULK\_25000} & WARM & 1.2590 & 0.1018 & 1.2100 & 20.98 & 7.91 & 0.00022 & 0.00068 & 0.00248 & 0.0312* \\
+M1 & \texttt{PLSQL\_PIPELINED} & COLD & 2.0090 & 0.0800 & 1.9550 & 8.48 & 0.06 & 0.00036 & 0.00108 & 0.00396 & 0.0312* \\
+M1 & \texttt{PLSQL\_PIPELINED} & WARM & 2.1090 & 0.1720 & 2.0050 & 8.36 & 0.06 & 0.00037 & 0.00114 & 0.00416 & 0.0312* \\
+\midrule
+M2 & \texttt{BASELINE\_RAW\_EGRESS} & COLD & 0.6500 & 0.0198 & 0.6600 & 6.98 & 0.00 & 0.00012 & 0.00779 & 0.00872 & --- \\
+M2 & \texttt{BASELINE\_RAW\_EGRESS} & WARM & 0.5770 & 0.0218 & 0.5100 & 6.73 & 0.00 & 0.00010 & 0.00775 & 0.00858 & --- \\
+M2 & \texttt{PLSQL\_INDB\_GRAVITY} & COLD & 0.0470 & 0.0010 & 0.0750 & 7.79 & 0.00 & 0.00001 & 0.00003 & 0.00009 & 0.0312* \\
+M2 & \texttt{PLSQL\_INDB\_GRAVITY} & WARM & 0.0080 & 0.0007 & 0.0100 & 6.98 & 0.00 & 0.00000 & 0.00001 & 0.00002 & 0.0312* \\
+\midrule
+M3 & \texttt{BASELINE\_CLOB\_STAGING} & COLD & 2.6375 & 0.1197 & 2.5800 & 8.67 & 28.57 & 0.00190 & 0.00569 & 0.02081 & --- \\
+M3 & \texttt{BASELINE\_CLOB\_STAGING} & WARM & 2.6530 & 0.1230 & 2.5300 & 13.04 & 28.57 & 0.00187 & 0.00572 & 0.02093 & --- \\
+M3 & \texttt{PLSQL\_EXT\_JSON\_TABLE} & COLD & 0.7615 & 0.0555 & 0.7500 & 10.48 & 0.00 & 0.00055 & 0.00164 & 0.00601 & 0.0312* \\
+M3 & \texttt{PLSQL\_EXT\_JSON\_TABLE} & WARM & 0.7455 & 0.0243 & 0.7350 & 10.36 & 0.00 & 0.00054 & 0.00161 & 0.00588 & 0.0312* \\
+\midrule
+M4 & \texttt{BASELINE\_ABORT\_RERUN} & COLD & 1.7110 & 0.0260 & 1.6250 & 22.29 & 49.30 & 0.00030 & 0.00092 & 0.00338 & --- \\
+M4 & \texttt{BASELINE\_ABORT\_RERUN} & WARM & 1.7390 & 0.0377 & 1.6700 & 26.73 & 49.32 & 0.00031 & 0.00094 & 0.00343 & --- \\
+M4 & \texttt{PLSQL\_ERRLOG\_REDACT} & COLD & 1.6980 & 0.0853 & 1.6700 & 7.79 & 30.17 & 0.00031 & 0.00092 & 0.00335 & 1.0000 \\
+M4 & \texttt{PLSQL\_ERRLOG\_REDACT} & WARM & 1.7565 & 0.0460 & 1.6250 & 8.70 & 30.19 & 0.00030 & 0.00095 & 0.00347 & 1.0000 \\
+\midrule
+M5 & \texttt{BASELINE\_SERIAL\_BATCH} & COLD & 0.6275 & 0.0110 & 0.6350 & 7.54 & 3.38 & 0.00012 & 0.00034 & 0.00124 & --- \\
+M5 & \texttt{BASELINE\_SERIAL\_BATCH} & WARM & 0.5020 & 0.0655 & 0.4900 & 6.23 & 3.38 & 0.00009 & 0.00027 & 0.00099 & --- \\
+M5 & \texttt{PLSQL\_PARALLEL\_DOP\_4} & COLD & 3.1130 & 0.0098 & 1.0500 & 7.67 & 0.05 & 0.00024 & 0.00168 & 0.00614 & 0.0312* \\
+M5 & \texttt{PLSQL\_PARALLEL\_DOP\_4} & WARM & 3.0190 & 0.0117 & 0.9100 & 5.11 & 0.05 & 0.00022 & 0.00163 & 0.00595 & 0.0312* \\
 \bottomrule
+\multicolumn{12}{@{}p{0.98\textwidth}@{}}{\footnotesize \textit{Notes:} *Significant at $\alpha = 0.05$ after Holm--Bonferroni correction ($N=10$ exact paired Wilcoxon signed-rank test, $p_{\min}=0.00195$). For \texttt{M5} (\texttt{DOP=4}), $\mathrm{CPU}_{\mathrm{tot}}$ sums coordinator and \texttt{DBMS\_SCHEDULER} worker CPU from \texttt{USER\_SCHEDULER\_JOB\_RUN\_DETAILS}; Redo reflects coordinator logging under least-privilege \texttt{V\$MYSTAT}. \texttt{M2} baseline incurs $17.93$~MB wire egress.} \\
 \end{tabular}
 \end{table*}
