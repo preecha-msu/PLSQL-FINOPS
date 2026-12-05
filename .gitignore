@@ -23,3 +23,7 @@ crash.log
 
 **/tfplan*
 **/*.bin
+oradata_bigfile/
+*.DBF
+*.dbf
+01_workloads/pilot_generated/*.jsonl
