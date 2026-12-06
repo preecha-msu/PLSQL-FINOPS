@@ -1,23 +1,25 @@
-\begin{table*}[!t]
+\begin{table*}[!b]
 \centering
-\caption{Ultra-scale operational Big Data evaluation across $10^7$ ($10{,}000{,}000$ rows), $5\times 10^7$ ($50{,}000{,}000$ rows), and $10^8$ ($100{,}000{,}000$ rows; $32.56$~GB \texttt{BIGFILE} footprint + $25{,}000{,}000$ external JSON events, $75$ isolated cold executions).}
+\caption{Symmetric ultra-scale Big Data evaluation across $10^7$ (10M), $5\times 10^7$ (50M), and $10^8$ (100M rows; 32.56~GB \texttt{BIGFILE} + 25M JSON events): On-Premise vs.\ Live Google Cloud ($150$ runs).}
 \label{tab:ultrascale_100m}
 \scriptsize
-\setlength{\tabcolsep}{3.8pt}
-\renewcommand{\arraystretch}{1.15}
-\begin{tabular}{@{}lrrrrrrrrr@{}}
+\setlength{\tabcolsep}{4.0pt}
+\renewcommand{\arraystretch}{1.13}
+\fitwidth{%
+\begin{tabular}{@{}l r r r r r r r r r r r r@{}}
 \toprule
-\textbf{Module \& Variant} & \textbf{10M Med (s)} & \textbf{50M Med (s)} & \textbf{100M Med (s)} & \textbf{100M CPU (s)} & \textbf{100M PGA (MB)} & \textbf{100M Redo (MB)} & \textbf{100M Egress (MB)} & \textbf{On-Prem (\$/1M)} & \textbf{OCI-Incl (\$/1M)} \\
+\textbf{Module \& Variant} & \textbf{OnP 10M} & \textbf{OnP 50M} & \textbf{OnP 100M} & \textbf{GCP 10M} & \textbf{GCP 50M} & \textbf{GCP 100M} & \textbf{PGA (MB)} & \textbf{Redo (MB)} & \textbf{Egr (MB)} & \textbf{On-Prem} & \textbf{GCP-Incl} & \textbf{OCI-Incl} \\
 \midrule
-M1: \texttt{BULK\_5000} & 58.60 & 290.54 & \textbf{455.26} & 441.81 & 13.4 & 4122.9 & 0.0 & \$0.00006 & \$0.00124 \\
-M1: \texttt{PIPELINED} & 93.43 & 457.49 & \textbf{621.69} & 604.25 & 8.5 & 1.1 & 0.0 & \$0.00008 & \$0.00167 \\
-M2: \texttt{RAW\_EGRESS} & 35.55 & 173.97 & \textbf{312.73} & 304.89 & 27.5 & 0.0 & 8964.5 & \$0.00004 & \$0.00076 \\
-M2: \texttt{INDB\_GRAVITY} & 1.50 & 7.02 & \textbf{12.24} & 10.89 & 25.6 & 0.0 & 0.0 & \$0.00000 & \$0.00007 \\
-M3: \texttt{EXT\_JSON} (25M docs) & 34.86 & 171.93 & \textbf{254.47} & 245.47 & 25.1 & 0.0 & 0.0 & \$0.00012 & \$0.00249 \\
-M4: \texttt{ERRLOG\_REDACT} & 237.74 & 1205.21 & \textbf{1296.10} & 1254.24 & 10.2 & 18238.2 & 0.0 & \$0.00016 & \$0.00364 \\
-M5: \texttt{SERIAL\_MERGE} & 38.58 & 168.81 & \textbf{249.62} & 237.85 & 67.5 & 96.5 & 0.0 & \$0.00003 & \$0.00062 \\
-M5: \texttt{PARALLEL\_DOP=4} & 18.20 & 75.40 & \textbf{147.53} & 400.48 & 7.7 & 0.1 & 0.0 & \$0.00005 & \$0.00036 \\
-M5: \texttt{PARALLEL\_DOP=8} & 21.31 & 90.49 & \textbf{153.75} & 561.32 & 7.7 & 0.1 & 0.0 & \$0.00007 & \$0.00038 \\
+M1: \texttt{BULK\_5000} & 58.60 & 290.54 & 455.26 & 17.09 & 83.59 & \textbf{171.77} & 12.6 & 4122.9 & 0.0 & \$0.0001 & \$0.0010 & \$0.0006 \\
+M1: \texttt{PIPELINED} & 93.43 & 457.49 & 621.69 & 21.89 & 106.54 & \textbf{211.31} & 7.7 & 1.1 & 0.0 & \$0.0002 & \$0.0011 & \$0.0007 \\
+M2: \texttt{RAW\_EGRESS} (Base) & 35.55 & 173.97 & 312.73 & 10.44 & 49.44 & \textbf{100.82} & 29.6 & 0.0 & 8964.5 & \$0.0001 & \$0.0081 & \$0.0004 \\
+M2: \texttt{INDB\_GRAVITY} & 1.50 & 7.02 & 12.24 & 1.23 & 6.05 & \textbf{12.08} & 28.1 & 0.0 & 0.0 & \$0.0000 & \$0.0003 & \$0.0002 \\
+M3: \texttt{EXT\_JSON} (25M docs) & 34.86 & 171.93 & 254.47 & 13.84 & 69.56 & \textbf{141.06} & 26.7 & 0.0 & 0.0 & \$0.0003 & \$0.0022 & \$0.0014 \\
+M4: \texttt{ERRLOG\_REDACT} & 237.74 & 1205.21 & 1296.10 & 43.43 & 283.38 & \textbf{569.59} & 10.3 & 18238.2 & 0.0 & \$0.0003 & \$0.0027 & \$0.0016 \\
+M5: \texttt{SERIAL\_MERGE} (Base) & 38.58 & 168.81 & 249.62 & 10.84 & 46.79 & \textbf{94.23} & 67.3 & 96.5 & 0.0 & \$0.0001 & \$0.0007 & \$0.0004 \\
+M5: \texttt{PARALLEL\_DOP=4} & 18.20 & 75.40 & 147.53 & 6.06 & 24.05 & \textbf{39.07} & 4.9 & 0.1 & 0.0 & \$0.0001 & \$0.0002 & \$0.0001 \\
+M5: \texttt{PARALLEL\_DOP=8} & 21.31 & 90.49 & 153.75 & 6.06 & 18.08 & \textbf{36.09} & 5.0 & 0.1 & 0.0 & \$0.0001 & \$0.0001 & \$0.0001 \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table*}
