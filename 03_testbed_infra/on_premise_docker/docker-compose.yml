@@ -1,0 +1,16 @@
+services:
+  oracle23ai-finops:
+    image: container-registry.oracle.com/database/free:latest
+    container_name: plsql_finops_db
+    ports:
+      - "1521:1521"
+    environment:
+      - ORACLE_PWD=FinOpsSys2026#
+      - ORACLE_CHARACTERSET=AL32UTF8
+    cpus: "4.0"
+    mem_limit: "8g"
+    shm_size: "2g"
+    volumes:
+      - ./oradata:/opt/oracle/oradata
+      - ../../01_workloads/pilot_generated:/opt/oracle/ext_data
+      - ../../:/opt/oracle/workspace

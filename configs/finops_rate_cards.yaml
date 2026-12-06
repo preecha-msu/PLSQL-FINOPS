@@ -1,0 +1,16 @@
+on_premise:
+  server_hw_usd: 14500.0
+  lifecycle_years: 5
+  hours_per_year: 8760
+  annual_admin_facility_usd: 4800.0
+  power_kw_idle: 0.15
+  power_kw_full_load: 0.45
+  electricity_usd_per_kwh: 0.12
+  cores_total: 8
+google_cloud_gcp:
+  instance_family: "n2-standard-8"
+  vcpu_count: 8
+  instance_usd_per_hour_byol: 0.388
+  instance_usd_per_hour_license_included: 1.420
+  pd_ssd_io_usd_per_1m_reads: 0.040
+  internet_egress_usd_per_gb: 0.085
