@@ -11,6 +11,7 @@
 \usepackage{graphicx}
 \usepackage{xcolor}
 \usepackage{microtype}
+\usepackage{url}
 
 \ifCLASSOPTIONcompsoc
   \markboth{IEEE TRANSACTIONS ON CLOUD COMPUTING}{Noiumkar: PLSQL-FINOPS Multi-Engine Cloud Benchmark}
@@ -21,12 +22,12 @@
 \title{PLSQL-FINOPS: Cross-Engine Empirical Benchmarking and Cloud FinOps Decision Framework Across Oracle EE, PostgreSQL 17, MySQL 8.4, and DuckDB}
 
 \author{Preecha~Noiumkar%
-\IEEEcompsocitemizethanks{\IEEEcompsocthanksitem P. Noiumkar is with the Department of Information Technology, Faculty of Informatics, Mahasarakham University, Maha Sarakham 44150, Thailand. E-mail: preecha.n@msu.ac.th.}%
-\thanks{This research was supported by Mahasarakham University under project \texttt{cascade-sql-v4-msu-2026}. All raw telemetry CSVs and SHA-256 manifests are archived reproducibly.}}
+\IEEEcompsocitemizethanks{\IEEEcompsocthanksitem P. Noiumkar is with the Department of Information Technology, Faculty of Informatics, Mahasarakham University, Maha Sarakham 44150, Thailand. E-mail: preecha.n@msu.ac.th; ORCID: 0000-0000-0000-0000 (placeholder).}%
+\thanks{Reproducible SQL/PLSQL workloads, telemetry logs, and SHA-256 manifests are available at \texttt{https://github.com/preecha-msu/PLSQL-FINOPS}.}}
 
 \IEEEtitleabstractindextext{%
 \begin{abstract}
-Enterprise data platforms migrating procedural database logic and analytical batches to public clouds face a persistent trade-off between execution latency, storage footprint, and software licensing fees. We present \textsc{PLSQL-FINOPS}, a reproducible empirical benchmarking and cloud FinOps evaluation framework spanning four database engines---Oracle Enterprise Edition, PostgreSQL~17, MySQL~8.4, and DuckDB---across both isolated on-premise execution ($1{,}420$ runs) and live Google Cloud \texttt{n2-standard-8} (\texttt{8 vCPU}, \texttt{32 GB RAM}, \texttt{500 GB pd-ssd}) execution ($1{,}641$ verified cloud runs, including $636$ runs across PostgreSQL~17, MySQL~8.4, and DuckDB up to $10^8$ rows). All four engines maintain exact dataset checksum parity at $10^8$ rows ($251{,}256{,}796{,}799.22$). Across local and live cloud environments, rank correlation reaches Spearman $\rho = 0.9290$ ($p = 4.04 \times 10^{-34}$). Empirical results reveal three actionable cloud FinOps findings at $10^8$ rows: (1)~DuckDB dominates analytical and ingestion latency ($0.36\text{s}$ on \texttt{M3\_OPT} and $5.53\text{s}$ on \texttt{M1\_OPT} on GCP) while cutting compressed storage by $81.8\%$; (2)~zero-license MySQL~8.4 can incur higher total cloud batch cost than license-included Oracle when buffer-pool overflow triggers heavy B+Tree I/O ($582.67\text{s}$, $\$0.069$ vs. $83.59\text{s}$, $\$0.035$ on \texttt{M1\_OPT}); and (3)~parallel execution exhibits a clear scale crossover on Oracle (\texttt{M5} speedup rising from $0.46\times$ at $10\text{M}$ to $1.95\times$ on GCP at $100\text{M}$).
+Organizations migrating stored-procedure pipelines and analytical batches to cloud infrastructure face trade-offs among execution latency, storage footprint, and software licensing cost. We present \textsc{PLSQL-FINOPS}, an empirical benchmarking and cloud FinOps framework evaluating four database engines---Oracle Enterprise Edition, PostgreSQL~17, MySQL~8.4, and DuckDB---across isolated on-premise runs ($1{,}420$ runs) and live Google Cloud \texttt{n2-standard-8} (\texttt{8 vCPU}, \texttt{32 GB RAM}, \texttt{500 GB pd-ssd}) runs ($1{,}641$ cloud runs, including $636$ runs across PostgreSQL~17, MySQL~8.4, and DuckDB up to $10^8$ rows). All engines satisfy exact dataset checksum parity at $10^8$ rows ($251{,}256{,}796{,}799.22$), with cross-environment rank correlation Spearman $\rho = 0.9290$ ($p = 4.04 \times 10^{-34}$). Results show DuckDB leads ingestion and analytical speed ($0.36\text{s}$ on \texttt{M3\_OPT} and $5.53\text{s}$ on \texttt{M1\_OPT} on GCP) with $81.8\%$ storage compression, while MySQL~8.4 can incur higher batch cost than license-included Oracle when B+Tree I/O expands ($582.67\text{s}$, $\$0.069$ vs. $83.59\text{s}$, $\$0.035$ on \texttt{M1\_OPT}).
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -38,87 +39,89 @@ Cloud FinOps, database benchmarking, query optimization, storage compression, co
 \IEEEpeerreviewmaketitle
 
 \section{Introduction}\label{sec:intro}
-\IEEEPARstart{O}{rganizations} modernizing legacy stored-procedure pipelines and analytical workloads into cloud infrastructure must balance wall-clock latency, I/O amplification, and licensing economics \cite{zhou2014tcc,ferretti2014tcc}. While open-source engines eliminate direct software royalties, compute duration and storage I/O govern cloud expenditure \cite{yu2022tcc,zhang2022tcc}.
+\IEEEPARstart{E}{nterprise} data platforms modernizing procedural SQL/PLSQL logic and batch analytics onto cloud infrastructure must balance execution latency, storage I/O, and licensing costs \cite{zhou2014tcc,ferretti2014tcc}. While open-source engines avoid direct software royalties, compute duration and I/O volume shape cloud bills \cite{yu2022tcc,zhang2022tcc}.
 
-Following Design Science Research principles \cite{hevner2004misq}, this paper contributes: (i)~seven workload modules (\texttt{M1}--\texttt{M7}) capturing procedural loops, data gravity/egress, semi-structured ingestion, error/redaction handling, parallel aggregation, skewed lookups, and physical compression; (ii)~dual-environment telemetry across $1{,}420$ local runs and $1{,}641$ live Google Cloud \texttt{n2-standard-8} runs up to $10^8$ rows; and (iii)~a cost--latency FinOps decision model capturing licensing multipliers and storage footprints \cite{liu2023tcc,wang2023tcc,rajput2024tcc}.
+Following Design Science Research principles \cite{hevner2004misq}, this study provides: (i)~seven workload modules (\texttt{M1}--\texttt{M7}) covering batch ELT, data gravity/egress, hybrid JSON/Parquet ingestion, error/redaction handling, parallel aggregation, skewed lookups, and storage compression; (ii)~dual-platform telemetry across $1{,}420$ local runs and $1{,}641$ live Google Cloud \texttt{n2-standard-8} runs up to $10^8$ rows; and (iii)~a FinOps decision framework linking licensing overhead and storage footprints \cite{liu2023tcc,wang2023tcc,rajput2024tcc}.
 
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig1_arch_4engine_finops_framework.pdf}
-\caption{End-to-end \textsc{PLSQL-FINOPS} architecture across canonical workloads, isolated engines, dual-environment telemetry, and cloud FinOps evaluation.}
+\caption{End-to-end \textsc{PLSQL-FINOPS} workflow illustrating four execution phases (canonical workloads, parity gate, four-engine \texttt{M1}--\texttt{M7} execution, and on-premise vs. live GCP \texttt{n2-standard-8} FinOps modeling) alongside telemetry and artifact verification.}
 \label{fig:arch}
 \end{figure*}
 
 \section{Related Work and Cloud FinOps Model}\label{sec:model}
-Prior cloud database studies examine service reliability \cite{zhou2014tcc}, quality-of-service guarantees \cite{ferretti2014tcc}, cost-aware provisioning \cite{yu2022tcc}, and pipeline scheduling \cite{zhang2022tcc}. For a workload executing in elapsed time $T_{\mathrm{elap}}$ (hours) on an \texttt{n2-standard-8} instance with base compute rate $R_{\mathrm{vm}}$, licensing surcharge $\Delta R_{\mathrm{lic}} \ge 0$, physical read count $N_{\mathrm{io}}$, and egress volume $V_{\mathrm{egr}}$ (MB), batch cost is:
+Prior cloud studies investigate reliability modeling \cite{zhou2014tcc}, quality-of-service guarantees \cite{ferretti2014tcc}, cost-aware provisioning \cite{yu2022tcc}, and pipeline scheduling \cite{zhang2022tcc}. For elapsed compute time $T_{\mathrm{elap}}$ (hours) on an \texttt{n2-standard-8} instance with base compute rate $R_{\mathrm{vm}}$, licensing surcharge $\Delta R_{\mathrm{lic}} \ge 0$, physical read count $N_{\mathrm{io}}$, and egress volume $V_{\mathrm{egr}}$ (MB), batch cost is:
 \begin{equation}\label{eq:batch_cost}
 C_{\mathrm{batch}} = \left(R_{\mathrm{vm}} + \Delta R_{\mathrm{lic}}\right) T_{\mathrm{elap}} + c_{\mathrm{io}} N_{\mathrm{io}} + c_{\mathrm{egr}} V_{\mathrm{egr}}.
 \end{equation}
-An engine with zero license overhead ($\Delta R_{\mathrm{lic}} = 0$) lowers licensing cost relative to a licensed engine of latency $T_{\mathrm{lic}}$ whenever its runtime ratio satisfies $T_{\mathrm{oss}} / T_{\mathrm{lic}} < \tau_{\mathrm{lic}}$, where $\tau_{\mathrm{lic}} = (R_{\mathrm{vm}} + \Delta R_{\mathrm{lic}}) / R_{\mathrm{vm}}$ \cite{wang2023tcc,rajput2024tcc}.
+A zero-license engine ($\Delta R_{\mathrm{lic}} = 0$) lowers license-adjusted cost against a licensed engine of latency $T_{\mathrm{lic}}$ whenever $T_{\mathrm{oss}} / T_{\mathrm{lic}} < \tau_{\mathrm{lic}}$, where $\tau_{\mathrm{lic}} = (R_{\mathrm{vm}} + \Delta R_{\mathrm{lic}}) / R_{\mathrm{vm}}$ \cite{wang2023tcc,rajput2024tcc}.
 
-\section{Experimental Testbed and Reproducibility}\label{sec:testbed}
-All canonical datasets enforce deterministic seeds and exact decimal checksum parity ($251{,}256{,}796{,}799.22$ across $10^8$ rows). Cloud experiments ran on Google Cloud \texttt{n2-standard-8} (\texttt{8 vCPU}, \texttt{32 GB RAM}, \texttt{500 GB pd-ssd}, \texttt{asia-southeast1-b}) with strict single-engine activation and kernel page-cache drops (\texttt{drop\_caches}) prior to cold measurements.
+\section{Experimental Testbed and Methodology}\label{sec:testbed}
+Datasets use deterministic seeds, $80/20$ Zipfian skew, and exact decimal checksum parity ($251{,}256{,}796{,}799.22$ at $10^8$ rows). Cloud runs executed on Google Cloud \texttt{n2-standard-8} (\texttt{8 vCPU}, \texttt{32 GB RAM}, \texttt{500 GB pd-ssd}, \texttt{asia-southeast1-b}) with isolated single-engine activation and kernel page-cache flushes (\texttt{drop\_caches}) before cold runs.
+
+\section{Core Refactoring and Statistical Analysis}\label{sec:core}
+Paired \texttt{BASE} versus \texttt{OPT} comparisons across modules \texttt{M1}--\texttt{M7} quantify gains from set-based execution, pushdown filtering, native bulk/columnar ingestion, structured error routing, parallel aggregation, and lookup caching.
+
+\input{tables/tab1_core_wilcoxon_summary.tex}
 
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig2_core_7modules_4engines_speedup.pdf}
-\caption{Refactoring speedups across modules \texttt{M1}--\texttt{M7} in (a)~on-premise core runs ($1{,}120$ runs) and (b)~live GCP \texttt{n2-standard-8} runs at $500\text{K}$ rows.}
+\caption{Median refactoring speedups (\texttt{BASE}/\texttt{OPT}, log scale) across modules \texttt{M1}--\texttt{M7} in (a)~on-premise core runs ($1{,}120$ runs) and (b)~live GCP \texttt{n2-standard-8} runs at $500\text{K}$ rows ($420$ runs).}
 \label{fig:core_speedup}
 \end{figure*}
 
-\input{tables/tab3_core_wilcoxon_summary.tex}
-
-\section{Multi-Scale and $10^8$-Row Empirical Results}\label{sec:results}
-Across $10\text{M}$, $50\text{M}$, and $100\text{M}$ rows, vectorized columnar execution in DuckDB achieves sub-second to single-digit-second latency on analytical and batch operations, whereas row-oriented B+Tree engines incur higher I/O overhead as working sets exceed memory caches \cite{liu2023tcc}.
+\section{Multi-Scale and $10^8$-Row Empirical Evaluation}\label{sec:results}
+Scaling from $10\text{M}$ to $50\text{M}$ and $100\text{M}$ rows highlights differences between vectorized columnar execution in DuckDB and row-oriented B+Tree execution under cache pressure \cite{liu2023tcc}.
 
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig3_live_gcp_ultrascale_10m_50m_100m.pdf}
-\caption{Ultra-scale latency trajectories ($10\text{M}$, $50\text{M}$, $100\text{M}$ rows) comparing live GCP \texttt{n2-standard-8} (solid) and on-premise runs (dashed).}
+\caption{Latency scaling trajectories across $10\text{M}$, $50\text{M}$, and $100\text{M}$ rows comparing live GCP \texttt{n2-standard-8} execution (solid lines) and on-premise execution (dashed lines) for \texttt{M1\_OPT}, \texttt{M2\_OPT}, \texttt{M3\_OPT}, and \texttt{M6\_OPT}.}
 \label{fig:ultra_traj}
 \end{figure*}
 
-\input{tables/tab1_100m_gcp_finops.tex}
+\input{tables/tab2_100m_gcp_finops.tex}
 
-\section{Parallel Scale Crossover and Storage Compression}\label{sec:crossover}
-Parallel aggregation (\texttt{M5}) exhibits scale-dependent returns: small datasets incur thread coordination overhead, whereas $10^8$-row workloads amortize coordination across workers. Meanwhile, physical compression in \texttt{M7} substantially reduces \texttt{pd-ssd} footprint \cite{liu2023tcc}.
+\section{Parallel Scale Crossover, Compression, and FinOps Pareto Analysis}\label{sec:finops}
+Parallel aggregation (\texttt{M5}) transitions from coordination overhead at smaller scales to speedup at $10^8$ rows, while physical storage compression (\texttt{M7}) reduces \texttt{pd-ssd} footprint \cite{liu2023tcc}. Joint cost--latency evaluation at $10^8$ rows identifies Pareto trade-offs across engines \cite{wang2023tcc,rajput2024tcc}, with Spearman $\rho = 0.9290$ across paired cells.
 
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig4_m5_crossover_and_m7_compression_100m.pdf}
-\caption{(a)~\texttt{M5} parallel speedup crossover from $10\text{M}$ to $100\text{M}$ rows and (b)~\texttt{M7} physical footprint at $10^8$ rows.}
+\caption{(a)~\texttt{M5} parallel speedup progression (\texttt{M5\_BASE}/\texttt{M5\_OPT}) from $10\text{M}$ to $100\text{M}$ rows and (b)~\texttt{M7} physical footprint (MB) at $10^8$ rows comparing uncompressed and compressed modes.}
 \label{fig:m5_m7}
 \end{figure*}
 
-\input{tables/tab2_m5_m7_crossover.tex}
-
-\section{Cloud FinOps Pareto Frontier and Cross-Environment Calibration}\label{sec:finops}
-Evaluating cost and latency jointly at $10^8$ rows highlights distinct Pareto-optimal choices across analytical workloads and transactional ACID engines \cite{wang2023tcc,rajput2024tcc}. Cross-environment calibration confirms strong rank preservation ($\rho = 0.9290$) between on-premise and live GCP execution.
+\input{tables/tab3_m5_m7_crossover.tex}
 
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig5_live_gcp_2d_pareto_frontier_100m.pdf}
-\caption{Cost--latency distribution at $10^8$ rows on GCP: (a)~all four engines and (b)~transactional RDBMS engines.}
+\caption{Two-dimensional cost--latency distribution at $10^8$ rows on GCP: (a)~all four engines across optimized workloads and (b)~transactional RDBMS engines (\texttt{Oracle EE}, \texttt{PostgreSQL 17}, \texttt{MySQL 8.4}).}
 \label{fig:pareto}
 \end{figure*}
 
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig6_license_breakeven_and_calibration.pdf}
-\caption{(a)~Licensing multiplier threshold $\tau_{\mathrm{lic}}$ at $10^8$ rows and (b)~on-premise versus live GCP median latency parity.}
+\caption{(a)~Licensing break-even multiplier $\tau_{\mathrm{lic}}$ across workloads at $10^8$ rows on GCP and (b)~on-premise versus live GCP median latency calibration across paired workload cells.}
 \label{fig:breakeven}
 \end{figure*}
 
 \input{tables/tab4_finops_100m_summary.tex}
 
 \section{Threats to Validity and Future Work}\label{sec:threats}
-Findings reflect single-node \texttt{n2-standard-8} (\texttt{8 vCPU}, \texttt{32 GB RAM}, \texttt{500 GB pd-ssd}) and canonical synthetic schemas with deterministic skew. Multi-node distributed clusters, concurrency contention, and production workload traces remain important extensions.
+Results cover a single-node \texttt{n2-standard-8} (\texttt{8 vCPU}, \texttt{32 GB RAM}, \texttt{500 GB pd-ssd}) configuration and synthetic schemas with deterministic skew. Multi-node clusters, concurrent multi-user contention, and production traces remain for future work.
 
 \section{Conclusion}\label{sec:conclusion}
-\textsc{PLSQL-FINOPS} provides a reproducible $10^8$-row empirical benchmark and FinOps model across four database engines on both on-premise and live Google Cloud infrastructure, guiding architects on when vectorized analytics, open-source RDBMS, or licensed enterprise engines minimize total cloud cost and latency.
+\textsc{PLSQL-FINOPS} provides an empirical benchmark up to $10^8$ rows and a cloud FinOps model across Oracle EE, PostgreSQL~17, MySQL~8.4, and DuckDB, supporting cost- and latency-aware database selection. All scripts and datasets are maintained at \url{https://github.com/preecha-msu/PLSQL-FINOPS}.
+
+\clearpage
 
 \section*{Acknowledgments}
-The authors thank Mahasarakham University for research support and computational infrastructure guidance.
+The authors thank colleagues and technical staff who assisted with experimental environment setup and verification.
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}
