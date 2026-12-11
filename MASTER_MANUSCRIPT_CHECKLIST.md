@@ -1,7 +1,7 @@
 # Master Checklist: PLSQL-FINOPS Manuscript for IEEE Transactions on Cloud Computing
-- **Last Audited & Updated:** 2026-12-11 16:08:13
+- **Last Audited & Updated:** 2026-12-11 16:12:26
 - **Repository:** https://github.com/preecha-msu/PLSQL-FINOPS
-- **Latest Source Image Used for Fig 1:** `C:\Users\ACER\Downloads\5_december.jpg`
+- **Latest Source Image Used for Fig 1:** `E:\TeachPree\Research_Academic_Services\PLSQL-FINOPS-V2\08_manuscript_ieee_tcc\figures\fig1_workflow_latest.png`
 
 ## 1. Empirical Data & Reproducibility Checklist
 - [x] V2 On-Premise 4-engine runs (`1,120` Core + `300` Ultra-Scale `10M/50M/100M` = `1,420` runs) verified.
