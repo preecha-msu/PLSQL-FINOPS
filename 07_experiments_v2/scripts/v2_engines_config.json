@@ -1,0 +1,22 @@
+{
+  "pg_port": 5432,
+  "mysql_port": 3307,
+  "mysqld_bin": "C:\\Program Files\\MySQL\\MySQL Server 8.4\\bin\\mysqld.exe",
+  "oracle_services": [
+    "18c77fefdb134ed7980a9f0126c5bf4a",
+    "552481274f4a4092b1fd5dfe21ee0b84",
+    "CLRExtProc",
+    "itmsu",
+    "itmsuXDB",
+    "itmsupdb"
+  ],
+  "oracle_dsn": "localhost:1521/itmsu",
+  "oracle_v2_user": "finops_bench_v2",
+  "duckdb_path": "E:\\TeachPree\\Research_Academic_Services\\PLSQL-FINOPS-V2\\07_experiments_v2\\data_lake\\finops_bench_v2.duckdb",
+  "pg_ultra_port": 5433,
+  "pg_ultra_db": "finops_ultra_v2",
+  "my_ultra_db": "finops_ultra_v2",
+  "ora_ultra_tbs": "V2_ULTRA_TBS",
+  "temp_scratch": "E:\\TeachPree\\Research_Academic_Services\\PLSQL-FINOPS-V2\\_local_engines\\temp_scratch",
+  "duck_ultra_db": "E:\\TeachPree\\Research_Academic_Services\\PLSQL-FINOPS-V2\\_local_engines\\ultra_e_storage\\finops_ultra_v2.duckdb"
+}
