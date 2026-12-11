@@ -1,0 +1,21 @@
+\begin{table*}[!t]
+\centering
+\caption{Multi-Regime Cloud FinOps Unit Batch Cost at $10^8$ Rows (USD per $100\text{M}$-Row Batch on Live GCP \texttt{n2-standard-8}: Oracle BYOL vs.\ Oracle License-Included vs.\ Zero-License Open-Source Engines) and Pareto-Optimal Engine Assignment.}
+\label{tab:finops_3regime_100m}
+\scriptsize
+\setlength{\tabcolsep}{4.0pt}
+\renewcommand{\arraystretch}{1.10}
+\begin{tabular}{@{}l|rr|rrr|l@{}}
+\toprule
+\textbf{Workload} & \textbf{Oracle BYOL} & \textbf{Oracle Lic-Incl} & \textbf{PostgreSQL 17} & \textbf{MySQL 8.4} & \textbf{DuckDB} & \textbf{2D Cost--Latency Pareto Recommendation} \\
+\midrule
+  M1\_OPT & \$0.022 & \$0.071 & \$0.019 & \$0.069 & \$0.0010 & DuckDB (OLAP) / PG 17 or Ora-BYOL (ACID) \\
+  M2\_OPT & \$0.0050 & \$0.0085 & \$0.0082 & \$0.017 & \$0.0009 & DuckDB (OLAP) / Oracle Lic-Incl (ACID, -8.75 GiB) \\
+  M3\_OPT & \$0.015 & \$0.056 & \$0.0022 & \$0.0052 & \$0.0000 & DuckDB (0.36s Lake) / PG 17 (ACID JSON) \\
+  M4\_OPT & \$0.067 & \$0.231 & -- & -- & -- & Oracle ERRLOG (569.6s, 0 Rollback, 300M PII) \\
+  M5\_OPT & \$0.0042 & \$0.015 & \$0.010 & \$0.0091 & \$0.0007 & DuckDB (2.72s) / MySQL 8.4 or Ora DOP=8 (36.1s) \\
+  M6\_OPT & \$0.031 & \$0.111 & \$0.019 & \$0.060 & \$0.0010 & DuckDB (5.57s) / PG 17 Hash Cache (ACID) \\
+  M7\_OPT & \$0.038 & \$0.134 & \$0.021 & \$0.117 & \$0.0021 & DuckDB ZSTD (-81.8\% SSD) / MySQL Zlib (-53.1\%) \\
+\bottomrule
+\end{tabular}
+\end{table*}
