@@ -66,6 +66,8 @@ All canonical datasets enforce deterministic seeds and exact decimal checksum pa
 \label{fig:core_speedup}
 \end{figure*}
 
+\input{tables/tab3_core_wilcoxon_summary.tex}
+
 \section{Multi-Scale and $10^8$-Row Empirical Results}\label{sec:results}
 Across $10\text{M}$, $50\text{M}$, and $100\text{M}$ rows, vectorized columnar execution in DuckDB achieves sub-second to single-digit-second latency on analytical and batch operations, whereas row-oriented B+Tree engines incur higher I/O overhead as working sets exceed memory caches \cite{liu2023tcc}.
 
@@ -106,6 +108,8 @@ Evaluating cost and latency jointly at $10^8$ rows highlights distinct Pareto-op
 \caption{(a)~Licensing multiplier threshold $\tau_{\mathrm{lic}}$ at $10^8$ rows and (b)~on-premise versus live GCP median latency parity.}
 \label{fig:breakeven}
 \end{figure*}
+
+\input{tables/tab4_finops_100m_summary.tex}
 
 \section{Threats to Validity and Future Work}\label{sec:threats}
 Findings reflect single-node \texttt{n2-standard-8} (\texttt{8 vCPU}, \texttt{32 GB RAM}, \texttt{500 GB pd-ssd}) and canonical synthetic schemas with deterministic skew. Multi-node distributed clusters, concurrency contention, and production workload traces remain important extensions.
